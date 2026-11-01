@@ -10,14 +10,20 @@ export default function NFLGames() {
   const token = localStorage.getItem("token");
   const navigate = useNavigate();
 
-  const { games, loading } = useGames(token);
+  const { games, loading, picks } = useGames(token);
   const { state, selectTeam, setPoints } = usePicks();
+
+  console.log("SELECTED TEAMS:", state.selectedTeam);
+
+
+  console.log("COMPLETE PICKS OBJECT:", picks);
+  console.log("PICKS STATE:", picks.state);
 
   const nflWeek =
     games.length > 0 ? getNFLWeek(new Date(games[0].commence_time)) : null;
-  
+
   const gamesByWeek = games.length > 0
-  ? games.reduce((acc, game) => {
+    ? games.reduce((acc, game) => {
       const gameDate = new Date(game.commence_time);
       const week = getNFLWeek(gameDate);
 
@@ -26,7 +32,7 @@ export default function NFLGames() {
 
       return acc;
     }, {})
-  : {};
+    : {};
 
 
 

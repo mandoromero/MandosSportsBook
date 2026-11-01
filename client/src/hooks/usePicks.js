@@ -1,87 +1,90 @@
 
-import { useReducer, useEffect } from "react";
-import axios from "axios";
+import { useReducer } from "react";
 
 const initialState = {
-  games: [],
-  loading: true,
-  error: null,
+  selectedTeam: {},
+  totalPoints: 0,
 };
 
-function gamesReducer(state, action) {
+function picksReducer(state, action) {
   switch (action.type) {
-    case "FETCH_SUCCESS":
+    case "SELECT_TEAM": {
+      const { game, pick } = action.payload;
+
       return {
-        games: action.payload,
-        loading: false,
-        error: null,
+        ...state,
+        selectedTeam: {
+          ...state.selectedTeam,
+          [game.id]: {
+            gameId: game.id,
+            game,
+            pick,
+            team: pick === "A" ? game.away_team : game.home_team,
+          },
+        },
+      };
+    }
+
+    case "REMOVE_TEAM": {
+      const updatedPicks = { ...state.selectedTeam };
+      delete updatedPicks[action.payload];
+
+      return {
+        ...state,
+        selectedTeam: updatedPicks,
+      };
+    }
+
+    case "SET_POINTS":
+      return {
+        ...state,
+        totalPoints: action.payload,
       };
 
-    case "FETCH_ERROR":
-      return {
-        games: [],
-        loading: false,
-        error: action.payload,
-      };
+    case "RESET_PICKS":
+      return initialState;
 
     default:
       return state;
   }
 }
 
-export default function useGames(token) {
+export default function usePicks() {
   const [state, dispatch] = useReducer(
-    gamesReducer,
+    picksReducer,
     initialState
   );
 
-  useEffect(() => {
-    const fetchGames = async () => {
-      try {
-        const response = await axios.get(
-          "http://localhost:5001/api/nfl/schedule/season/2026",
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        );
+  const selectTeam = (game, pick) => {
+    dispatch({
+      type: "SELECT_TEAM",
+      payload: { game, pick },
+    });
+  };
 
-        if (!response.data.success) {
-          throw new Error("Unable to load NFL schedule.");
-        }
+  const removeTeam = (gameId) => {
+    dispatch({
+      type: "REMOVE_TEAM",
+      payload: gameId,
+    });
+  };
 
-        console.log(
-          "🏈 NFL schedule loaded:",
-          response.data.games.length
-        );
+  const setPoints = (points) => {
+    dispatch({
+      type: "SET_POINTS",
+      payload: points,
+    });
+  };
 
-        dispatch({
-          type: "FETCH_SUCCESS",
-          payload: response.data.games,
-        });
-      } catch (error) {
-        console.error("NFL schedule error:", error);
+  const resetPicks = () => {
+    dispatch({ type: "RESET_PICKS" });
+  };
 
-        dispatch({
-          type: "FETCH_ERROR",
-          payload:
-            error.response?.data?.message ||
-            error.message ||
-            "Unable to load NFL schedule.",
-        });
-
-        if (error.response?.status === 401) {
-          localStorage.removeItem("token");
-          window.location.href = "/login";
-        }
-      }
-    };
-
-    if (token) {
-      fetchGames();
-    }
-  }, [token]);
-
-  return state;
+  return {
+    state,
+    selectTeam,
+    removeTeam,
+    setPoints,
+    resetPicks,
+  };
 }
