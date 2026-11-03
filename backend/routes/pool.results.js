@@ -1,11 +1,12 @@
+
 import express from "express";
 import pool from "../config/db.js";
 
 const router = express.Router();
 
-/*==============================
+/*================================
       NFL POOL RESULTS
-==============================*/
+================================*/
 
 router.get("/:week", async (req, res) => {
   try {
@@ -24,10 +25,7 @@ router.get("/:week", async (req, res) => {
       });
     }
 
-  /*====================================
-    1. Get games for the requested 
-    season and week.
-  =====================================*/
+    // 1. Get games for the requested season and week.
     const gamesResult = await pool.query(
       `
       SELECT
@@ -44,9 +42,7 @@ router.get("/:week", async (req, res) => {
       [season, week]
     );
 
-  /*=========================================
-    2. Get pool entries for this week.
-  =========================================*/
+    // 2. Get pool entries and their saved picks.
     const entriesResult = await pool.query(
       `
       SELECT
@@ -57,54 +53,29 @@ router.get("/:week", async (req, res) => {
         pc.monday_total_points,
         m.username,
         m.first_name,
-        m.last_name
+        m.last_name,
+        COALESCE(cp.picks, '{}'::jsonb) AS picks
       FROM public.pick_cards pc
-      JOIN public.members m ON m.id = pc.member_id
+      JOIN public.members m
+        ON m.id = pc.member_id
+      LEFT JOIN public.card_picks cp
+        ON cp.card_id = pc.id
+        AND cp.week = pc.week
       WHERE pc.week = $1
       ORDER BY m.username, pc.id
       `,
       [week]
     );
 
-    /*=========================================
-      3. Get saved picks for the entries.
-    =========================================*/
-    const picksResult = await pool.query(
-      `
-      SELECT
-        cp.card_id,
-        cp.picks
-      FROM public.card_picks cp
-      WHERE cp.week = $1
-      `,
-      [week]
-    );
-
-    /*=========================================
-      4. Match picks to their cards.
-    =========================================*/
-    const picksByCard = new Map(
-      picksResult.rows.map((record) => [
-        record.card_id,
-        record.picks ?? {},
-      ])
-    );
-
-    const entries = entriesResult.rows.map((entry) => ({
-      ...entry,
-      picks: picksByCard.get(entry.card_id) ?? {},
-    }));
-
-    /*=========================================
-      5. Send the results to the frontend.
-    =========================================*/
+    // 3. Return results.
     res.json({
       success: true,
       season,
       week,
       games: gamesResult.rows,
-      entries,
+      entries: entriesResult.rows,
     });
+
   } catch (err) {
     console.error("NFL RESULTS ERROR:", err);
 

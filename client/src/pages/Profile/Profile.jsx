@@ -131,13 +131,13 @@ export default function Profile() {
   return (
     <div id="profile">
       {token && (
-        <Link to="/nfl-games">
+        <Link to="/nfl-games" className="nfl-games-link">
           NFL Games
         </Link>
       )}
 
       {token && (
-        <Link to="/nfl-pool-results">
+        <Link to="/nfl-pool-results" className="nfl-games-link">
           NFL Pool Results
         </Link>
       )}

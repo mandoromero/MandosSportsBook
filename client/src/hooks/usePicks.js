@@ -3,13 +3,20 @@ import { useReducer } from "react";
 
 const initialState = {
   selectedTeam: {},
-  totalPoints: 0,
+  totalPoints: "",
 };
 
 function picksReducer(state, action) {
   switch (action.type) {
     case "SELECT_TEAM": {
       const { game, pick } = action.payload;
+
+      const gameDate = new Date(game.commence_time);
+
+      // Identify Monday evening games
+      const isMondayNight =
+        gameDate.getDay() === 1 &&
+        gameDate.getHours() >= 17;
 
       return {
         ...state,
@@ -20,6 +27,7 @@ function picksReducer(state, action) {
             game,
             pick,
             team: pick === "A" ? game.away_team : game.home_team,
+            isMondayNight,
           },
         },
       };
@@ -27,6 +35,7 @@ function picksReducer(state, action) {
 
     case "REMOVE_TEAM": {
       const updatedPicks = { ...state.selectedTeam };
+
       delete updatedPicks[action.payload];
 
       return {
@@ -77,7 +86,9 @@ export default function usePicks() {
   };
 
   const resetPicks = () => {
-    dispatch({ type: "RESET_PICKS" });
+    dispatch({
+      type: "RESET_PICKS",
+    });
   };
 
   return {

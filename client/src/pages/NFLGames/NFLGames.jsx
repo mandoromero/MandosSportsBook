@@ -1,3 +1,4 @@
+
 import useGames from "../../hooks/useGames";
 import usePicks from "../../hooks/usePicks";
 import GameList from "../../components/GameList/GameList";
@@ -10,35 +11,34 @@ export default function NFLGames() {
   const token = localStorage.getItem("token");
   const navigate = useNavigate();
 
-  const { games, loading, picks } = useGames(token);
+  // Fetch NFL games
+  const { games = [], loading } = useGames(token);
+
+  // Manage selected picks
   const { state, selectTeam, setPoints } = usePicks();
 
-  console.log("SELECTED TEAMS:", state.selectedTeam);
-
-
-  console.log("COMPLETE PICKS OBJECT:", picks);
-  console.log("PICKS STATE:", picks.state);
+  console.log("SELECTED PICKS:", state.selectedTeam);
 
   const nflWeek =
-    games.length > 0 ? getNFLWeek(new Date(games[0].commence_time)) : null;
+    games.length > 0
+      ? getNFLWeek(new Date(games[0].commence_time))
+      : null;
 
-  const gamesByWeek = games.length > 0
-    ? games.reduce((acc, game) => {
-      const gameDate = new Date(game.commence_time);
-      const week = getNFLWeek(gameDate);
+  const gamesByWeek = games.reduce((acc, game) => {
+    const week = getNFLWeek(new Date(game.commence_time));
 
-      if (!acc[week]) acc[week] = [];
-      acc[week].push(game);
+    if (!acc[week]) acc[week] = [];
 
-      return acc;
-    }, {})
-    : {};
+    acc[week].push(game);
 
-
+    return acc;
+  }, {});
 
   return (
     <div className="nfl-games-container">
-      <h1 className="nfl-games-title">NFL Week {nflWeek} Schedule</h1>
+      <h1 className="nfl-games-title">
+        NFL Week {nflWeek} Schedule
+      </h1>
 
       <div className="games-chosen">
         {loading ? (
