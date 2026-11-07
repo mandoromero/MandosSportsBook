@@ -4,6 +4,9 @@ import "../PoolTable/PoolTable.css";
 function getPickedTeam(picks, game) {
   const gameId = String(game.game_id);
 
+  console.log("MATCHING GAME:", gameId);
+  console.log("AVAILABLE PICKS:", Object.keys(picks ?? {}));
+
   return picks?.[gameId] ?? "-";
 }
 
