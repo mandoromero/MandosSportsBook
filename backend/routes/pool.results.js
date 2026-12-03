@@ -44,7 +44,7 @@ router.get("/:week", async (req, res) => {
 
     // 2. Get pool entries and their saved picks.
     const entriesResult = await pool.query(
-      `
+    `
       SELECT
         pc.id AS card_id,
         pc.entry_code,
@@ -56,16 +56,15 @@ router.get("/:week", async (req, res) => {
         m.last_name,
         COALESCE(cp.picks, '{}'::jsonb) AS picks
       FROM public.pick_cards pc
-      JOIN public.members m
+      INNER JOIN public.members m
         ON m.id = pc.member_id
       LEFT JOIN public.card_picks cp
         ON cp.card_id = pc.id
-        AND cp.week = pc.week
       WHERE pc.week = $1
       ORDER BY m.username, pc.id
-      `,
-      [week]
-    );
+    `,
+  [week]
+);
 
     // 3. Return results.
     res.json({

@@ -6,7 +6,7 @@ import "../NFLPoolResults/NFLPoolResults.css";
 
 export default function NFLPoolResults() {
   const token = localStorage.getItem("token");
-  const week = 9;
+  const week = 13;
 
   const [games, setGames] = useState([]);
   const [cards, setCards] = useState([]);
