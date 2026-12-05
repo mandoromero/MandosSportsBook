@@ -1,4 +1,3 @@
-
 import useGames from "../../hooks/useGames";
 import usePicks from "../../hooks/usePicks";
 import GameList from "../../components/GameList/GameList";
@@ -11,21 +10,25 @@ export default function NFLGames() {
   const token = localStorage.getItem("token");
   const navigate = useNavigate();
 
-  // Fetch NFL games
-  const { games = [], loading } = useGames(token);
+  // Determine NFL season and current week
+  const season = 2026;
+  const nflWeek = getNFLWeek(new Date());
+
+  // Fetch NFL games from PostgreSQL
+  const { games = [], loading, error } = useGames(
+    token,
+    nflWeek,
+    season
+  );
 
   // Manage selected picks
   const { state, selectTeam, setPoints } = usePicks();
 
   console.log("SELECTED PICKS:", state.selectedTeam);
 
-  const nflWeek =
-    games.length > 0
-      ? getNFLWeek(new Date(games[0].commence_time))
-      : null;
-
+  // Group games by NFL week
   const gamesByWeek = games.reduce((acc, game) => {
-    const week = getNFLWeek(new Date(game.commence_time));
+    const week = game.week;
 
     if (!acc[week]) acc[week] = [];
 
@@ -43,6 +46,8 @@ export default function NFLGames() {
       <div className="games-chosen">
         {loading ? (
           <h2>Loading NFL Games...</h2>
+        ) : error ? (
+          <p>{error}</p>
         ) : (
           <>
             <GameList

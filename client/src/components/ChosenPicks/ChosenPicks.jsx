@@ -11,10 +11,14 @@ export default function ChosenPicks({
 }) {
   const handleSubmitPicks = async () => {
     try {
-      const picks = Object.entries(selectedTeam).map(([gameId, pick]) => ({
-        game_id: gameId,
-        picked_team: pick.team,
-      }));
+      const picks = Object.entries(selectedTeam).map(
+        ([gameId, pick]) => ({
+          game_id: gameId,
+          picked_team: pick.team,
+        })
+      );
+
+      console.log("PICKS BEING SUBMITTED:", picks);
 
       await axios.post(
         "http://localhost:5001/api/member-picks",
@@ -38,7 +42,6 @@ export default function ChosenPicks({
       <div className="your-picks-heading-container">
         <h2 className="your-picks-heading">Your Picks</h2>
       </div>
-    
 
       {Object.keys(selectedTeam).length === 0 ? (
         <p>No teams selected.</p>
@@ -66,8 +69,13 @@ export default function ChosenPicks({
         ))
       )}
 
-      {Object.values(selectedTeam).some(team => team.isMondayNight) && (
-        <button className="nfl-game-btn" onClick={handleSubmitPicks}>
+      {Object.values(selectedTeam).some(
+        (team) => team.isMondayNight
+      ) && (
+        <button
+          className="nfl-game-btn"
+          onClick={handleSubmitPicks}
+        >
           Submit
         </button>
       )}

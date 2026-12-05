@@ -1,4 +1,7 @@
 .game-list-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     width: 35%;
     flex: f1;
     height: 900px;
@@ -9,6 +12,7 @@
     margin-right: 100px;
     background-color: #d3d4d9;
     color: #043927;
+    padding-left: 20px;
 }
 
 .week-group {

@@ -130,4 +130,58 @@ router.post("/sync/:season", async (req, res) => {
   }
 });
 
+/*================================
+      GET NFL GAMES BY WEEK
+================================*/
+
+router.get("/season/:season/week/:week", async (req, res) => {
+  try {
+    const season = Number(req.params.season);
+    const week = Number(req.params.week);
+
+    if (
+      !Number.isInteger(season) ||
+      !Number.isInteger(week) ||
+      week < 1 ||
+      week > 18
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid NFL season or week.",
+      });
+    }
+
+    const result = await pool.query(
+      `
+      SELECT
+        game_id,
+        season,
+        week,
+        away_team,
+        home_team,
+        commence_time
+      FROM public.nfl_games
+      WHERE season = $1 AND week = $2
+      ORDER BY commence_time
+      `,
+      [season, week]
+    );
+
+    res.json({
+      success: true,
+      season,
+      week,
+      games: result.rows,
+    });
+
+  } catch (error) {
+    console.error("NFL WEEK SCHEDULE ERROR:", error.message);
+
+    res.status(500).json({
+      success: false,
+      message: "Unable to load NFL weekly schedule.",
+    });
+  }
+});
+
 export default router;
