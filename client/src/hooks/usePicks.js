@@ -1,4 +1,3 @@
-
 import { useReducer } from "react";
 
 const initialState = {
@@ -11,6 +10,8 @@ function picksReducer(state, action) {
     case "SELECT_TEAM": {
       const { game, pick } = action.payload;
 
+      const gameId = String(game.game_id);
+
       const gameDate = new Date(game.commence_time);
 
       // Identify Monday evening games
@@ -22,8 +23,8 @@ function picksReducer(state, action) {
         ...state,
         selectedTeam: {
           ...state.selectedTeam,
-          [game.id]: {
-            gameId: game.id,
+          [gameId]: {
+            gameId: gameId,
             game,
             pick,
             team: pick === "A" ? game.away_team : game.home_team,
