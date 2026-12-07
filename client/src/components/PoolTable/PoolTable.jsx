@@ -1,14 +1,62 @@
 
 import "../PoolTable/PoolTable.css";
 
+/*================================
+        GET MEMBER'S PICK
+================================*/
+
 function getPickedTeam(picks, game) {
   const gameId = String(game.game_id);
 
-  console.log("MATCHING GAME:", gameId);
-  console.log("AVAILABLE PICKS:", Object.keys(picks ?? {}));
-
   return picks?.[gameId] ?? "-";
 }
+
+/*================================
+        DETERMINE PICK RESULT
+================================*/
+
+function getPickResult(picks, game) {
+  const pickedTeam = getPickedTeam(picks, game);
+
+  // Do not score missing picks or unfinished games.
+  if (pickedTeam === "-" || !game.is_completed) {
+    return "pending";
+  }
+
+  // A completed game without a winner is a tie.
+  if (!game.winning_team) {
+    return "tie";
+  }
+
+  return pickedTeam === game.winning_team
+    ? "win"
+    : "loss";
+}
+
+/*================================
+        CALCULATE WINS/LOSSES
+================================*/
+
+function calculateRecord(picks, games) {
+  let wins = 0;
+  let losses = 0;
+
+  games.forEach((game) => {
+    const result = getPickResult(picks, game);
+
+    if (result === "win") {
+      wins++;
+    } else if (result === "loss") {
+      losses++;
+    }
+  });
+
+  return { wins, losses };
+}
+
+/*================================
+        NFL POOL TABLE
+================================*/
 
 export default function PoolTable({
   cards = [],
@@ -24,9 +72,32 @@ export default function PoolTable({
   const displayWeek =
     week ?? cards[0]?.week ?? games[0]?.week ?? 3;
 
+  /*================================
+        MONDAY NIGHT TOTAL POINTS
+  ================================*/
+
+  const mondayNightGame = sortedGames.find(
+    (game) => game.is_monday_night === true
+  );
+
+  const mondayActualTotal =
+    mondayNightGame?.is_completed
+      ? mondayNightGame.actual_total_points
+      : null;
+
   return (
     <div className="pool-table-container">
       <h2>Week {displayWeek} NFL Pool</h2>
+
+      {/* Monday Night Actual Total Points */}
+
+      <div className="mnf-actual-total">
+        <strong>Monday Night Actual Total Points: </strong>
+
+        {!mondayNightGame
+          ? "No Monday Night Game"
+          : mondayActualTotal ?? "Pending"}
+      </div>
 
       {sortedGames.length === 0 ? (
         <p>No games found for Week {displayWeek}.</p>
@@ -41,6 +112,9 @@ export default function PoolTable({
               {sortedGames.map((game) => (
                 <th key={game.game_id} className="rotate">
                   <div className="header-game">
+                    <div className="game-id">
+                      Game ID: {game.game_id}
+                    </div>
                     <div className="team">
                       {game.home_team}
                     </div>
@@ -54,28 +128,67 @@ export default function PoolTable({
                 </th>
               ))}
 
+              <th className="rotate">W-L</th>
               <th className="rotate">MNF Total</th>
             </tr>
           </thead>
 
           <tbody>
-            {cards.map((card) => (
-              <tr key={card.card_id}>
-                <td>{card.entry_code}</td>
-                <td>{card.first_name}</td>
-                <td>{card.last_name}</td>
+            {cards.map((card) => {
+              const { wins, losses } = calculateRecord(
+                card.picks,
+                sortedGames
+              );
 
-                {sortedGames.map((game) => (
-                  <td key={game.game_id}>
-                    {getPickedTeam(card.picks, game)}
+              return (
+                <tr key={card.card_id}>
+                  <td>{card.entry_code}</td>
+                  <td>{card.first_name}</td>
+                  <td>{card.last_name}</td>
+
+                  {sortedGames.map((game) => {
+                    const pickedTeam = getPickedTeam(
+                      card.picks,
+                      game
+                    );
+
+                    const pickResult = getPickResult(
+                      card.picks,
+                      game
+                    );
+
+                    return (
+                      <td
+                        key={game.game_id}
+                        className={`pick-${pickResult}`}
+                      >
+                        {pickedTeam}
+                      </td>
+                    );
+                  })}
+
+                  {/* Wins and Losses */}
+
+                  <td className="win-loss-record">
+                    <span className="wins-count">
+                      {wins}
+                    </span>
+
+                    {"-"}
+
+                    <span className="losses-count">
+                      {losses}
+                    </span>
                   </td>
-                ))}
 
-                <td>
-                  {card.monday_total_points ?? "-"}
-                </td>
-              </tr>
-            ))}
+                  {/* Member's MNF Prediction */}
+
+                  <td>
+                    {card.monday_total_points ?? "-"}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       )}

@@ -34,7 +34,21 @@ router.get("/:week", async (req, res) => {
         week,
         away_team,
         home_team,
-        commence_time
+        commence_time,
+        is_monday_night,
+        away_score,
+        home_score,
+        winning_team,
+        game_status,
+        is_completed,
+
+        CASE
+          WHEN is_monday_night = TRUE
+            AND is_completed = TRUE
+          THEN away_score + home_score
+          ELSE NULL
+        END AS actual_total_points
+
       FROM public.nfl_games
       WHERE season = $1 AND week = $2
       ORDER BY commence_time

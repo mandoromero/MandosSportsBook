@@ -6,7 +6,6 @@ const ESPN_NFL_BASE_URL =
 
 const NFL_TIMEZONE = "America/New_York";
 
-// First day of custom pool Week 1.
 const POOL_SEASON_START = Date.UTC(2026, 8, 9);
 
 /*================================
@@ -93,6 +92,82 @@ function isMondayNightGame(gameDate) {
 }
 
 /*================================
+      VALIDATE GAME SCORES
+================================*/
+
+function parseScore(score) {
+  if (
+    score === null ||
+    score === undefined ||
+    String(score).trim() === ""
+  ) {
+    return null;
+  }
+
+  const parsedScore = Number(score);
+
+  return Number.isInteger(parsedScore) &&
+    parsedScore >= 0
+    ? parsedScore
+    : null;
+}
+
+/*================================
+      GET NFL GAME RESULTS
+================================*/
+
+function getGameResults(event, away, home) {
+  const competition = event.competitions?.[0];
+
+  const status =
+    competition?.status?.type ||
+    event.status?.type;
+
+  const gameStatus =
+    status?.name || "STATUS_UNKNOWN";
+
+  const isFinal =
+    status?.completed === true &&
+    status?.state === "post" &&
+    gameStatus === "STATUS_FINAL";
+
+  const hasStarted =
+    status?.state === "in" || isFinal;
+
+  const awayScore = hasStarted
+    ? parseScore(away.score)
+    : null;
+
+  const homeScore = hasStarted
+    ? parseScore(home.score)
+    : null;
+
+  const isCompleted =
+    isFinal &&
+    awayScore !== null &&
+    homeScore !== null;
+
+  let winningTeam = null;
+
+  // Only determine a winner after the game is final.
+  if (isCompleted) {
+    if (awayScore > homeScore) {
+      winningTeam = away.team.displayName;
+    } else if (homeScore > awayScore) {
+      winningTeam = home.team.displayName;
+    }
+  }
+
+  return {
+    awayScore,
+    homeScore,
+    winningTeam,
+    gameStatus,
+    isCompleted,
+  };
+}
+
+/*================================
       FETCH NFL GAMES BY WEEK
 ================================*/
 
@@ -124,7 +199,10 @@ async function getNFLSeasonGames(season) {
       `🏈 ESPN: Fetching ${season} regular-season Week ${week}...`
     );
 
-    const games = await getNFLWeekGames(season, week);
+    const games = await getNFLWeekGames(
+      season,
+      week
+    );
 
     console.log(
       `🏈 ESPN: Week ${week} returned ${games.length} games`
@@ -135,7 +213,7 @@ async function getNFLSeasonGames(season) {
 
   if (allGames.length === 0) {
     throw new Error(
-      `ESPN returned no NFL games for ${season}. Check the API response and season parameters.`
+      `ESPN returned no NFL games for ${season}.`
     );
   }
 
@@ -161,7 +239,6 @@ export async function syncNFLSeason(season = 2026) {
 
   season = Number(season);
 
-  // The custom pool start date is configured for 2026.
   if (season !== 2026) {
     throw new Error(
       "The pool season start date is currently configured for 2026."
@@ -176,7 +253,8 @@ export async function syncNFLSeason(season = 2026) {
 
   for (const event of games) {
     const competition = event.competitions?.[0];
-    const competitors = competition?.competitors || [];
+    const competitors =
+      competition?.competitors || [];
 
     const away = competitors.find(
       (team) => team.homeAway === "away"
@@ -225,11 +303,19 @@ export async function syncNFLSeason(season = 2026) {
       continue;
     }
 
-    // Store kickoff time in UTC.
     const commenceTime = gameDate.toISOString();
 
-    // Determine Monday Night Football in Eastern Time.
-    const isMondayNight = isMondayNightGame(event.date);
+    const isMondayNight =
+      isMondayNightGame(event.date);
+
+    // Retrieve game scores and winning team.
+    const {
+      awayScore,
+      homeScore,
+      winningTeam,
+      gameStatus,
+      isCompleted,
+    } = getGameResults(event, away, home);
 
     const result = await pool.query(
       `
@@ -240,9 +326,27 @@ export async function syncNFLSeason(season = 2026) {
         away_team,
         home_team,
         commence_time,
-        is_monday_night
+        is_monday_night,
+        away_score,
+        home_score,
+        winning_team,
+        game_status,
+        is_completed
       )
-      VALUES ($1, $2, $3, $4, $5, $6::timestamptz, $7)
+      VALUES (
+        $1,
+        $2,
+        $3,
+        $4,
+        $5,
+        $6::timestamptz,
+        $7,
+        $8,
+        $9,
+        $10,
+        $11,
+        $12
+      )
 
       ON CONFLICT (game_id)
       DO UPDATE SET
@@ -251,7 +355,12 @@ export async function syncNFLSeason(season = 2026) {
         away_team = EXCLUDED.away_team,
         home_team = EXCLUDED.home_team,
         commence_time = EXCLUDED.commence_time,
-        is_monday_night = EXCLUDED.is_monday_night
+        is_monday_night = EXCLUDED.is_monday_night,
+        away_score = EXCLUDED.away_score,
+        home_score = EXCLUDED.home_score,
+        winning_team = EXCLUDED.winning_team,
+        game_status = EXCLUDED.game_status,
+        is_completed = EXCLUDED.is_completed
 
       RETURNING (xmax = 0) AS inserted
       `,
@@ -263,6 +372,11 @@ export async function syncNFLSeason(season = 2026) {
         home.team.displayName,
         commenceTime,
         isMondayNight,
+        awayScore,
+        homeScore,
+        winningTeam,
+        gameStatus,
+        isCompleted,
       ]
     );
 
@@ -281,10 +395,21 @@ export async function syncNFLSeason(season = 2026) {
     `
     SELECT
       week,
+
       COUNT(*)::int AS total_games,
+
       COUNT(*) FILTER (
         WHERE is_monday_night = TRUE
-      )::int AS monday_night_games
+      )::int AS monday_night_games,
+
+      COUNT(*) FILTER (
+        WHERE is_completed = TRUE
+      )::int AS completed_games,
+
+      COUNT(*) FILTER (
+        WHERE is_completed = FALSE
+      )::int AS pending_games
+
     FROM public.nfl_games
     WHERE season = $1
     GROUP BY week

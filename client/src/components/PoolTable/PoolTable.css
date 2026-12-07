@@ -30,11 +30,15 @@
     gap: 8px;
 }
 
+.header-game .game-id,
 .header-game .team,
 .header-game .vs {
     writing-mode: vertical-rl;
     transform: rotate(180deg);
     white-space: nowrap;
+}
+.header-game .game-id {
+    font-size: 10px;
 }
 
 .header-game .team {
@@ -45,4 +49,144 @@
 .header-game .vs {
     margin: 0;
     font-size: 20px;
+}
+
+/*================================
+        WINNING AND LOSING PICKS
+================================*/
+
+.pool-table tbody td.pick-win {
+  background-color: #28a745;
+  color: white;
+  font-weight: bold;
+}
+
+.pool-table tbody td.pick-loss {
+  background-color: #dc3545;
+  color: white;
+  font-weight: bold;
+}
+
+/*================================
+        WINS AND LOSSES RECORD
+================================*/
+
+.pool-table tbody td.win-loss-record {
+  font-weight: bold;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.wins-count {
+  color: #28a745;
+  font-weight: bold;
+}
+
+.losses-count {
+  color: #dc3545;
+  font-weight: bold;
+}
+
+/*================================
+        MONDAY NIGHT ACTUAL TOTAL
+================================*/
+
+.mnf-actual-total {
+  text-align: center;
+  font-size: 18px;
+  font-weight: bold;
+  margin-top: 10px;
+  margin-bottom: 20px;
+}
+
+/*================================
+       FIXED COLUMN WIDTHS
+================================*/
+
+.pool-table {
+  --entry-code-width: 110px;
+  --first-name-width: 120px;
+  --last-name-width: 120px;
+
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+/*================================
+         STICKY COLUMNS
+================================*/
+
+.pool-table .sticky-entry-code,
+.pool-table .sticky-first-name,
+.pool-table .sticky-last-name {
+  position: sticky;
+  box-sizing: border-box;
+  z-index: 2;
+  white-space: nowrap;
+}
+
+/* Entry Code */
+
+.pool-table .sticky-entry-code {
+  left: 0;
+  width: var(--entry-code-width);
+  min-width: var(--entry-code-width);
+  max-width: var(--entry-code-width);
+}
+
+/* First Name */
+
+.pool-table .sticky-first-name {
+  left: var(--entry-code-width);
+  width: var(--first-name-width);
+  min-width: var(--first-name-width);
+  max-width: var(--first-name-width);
+}
+
+/* Last Name */
+
+.pool-table .sticky-last-name {
+  left: calc(
+    var(--entry-code-width) +
+    var(--first-name-width)
+  );
+
+  width: var(--last-name-width);
+  min-width: var(--last-name-width);
+  max-width: var(--last-name-width);
+
+  box-shadow: 3px 0 5px rgba(0, 0, 0, 0.2);
+}
+
+/*================================
+       STICKY HEADER COLORS
+================================*/
+
+.pool-table thead .sticky-entry-code,
+.pool-table thead .sticky-first-name,
+.pool-table thead .sticky-last-name {
+  background-color: #243447;
+  color: white;
+  z-index: 4;
+}
+
+/*================================
+        STICKY BODY COLORS
+================================*/
+
+.pool-table tbody .sticky-entry-code,
+.pool-table tbody .sticky-first-name,
+.pool-table tbody .sticky-last-name {
+  background-color: #ffffff;
+  color: #000000;
+}
+
+/*================================
+       HORIZONTAL SCROLLING
+================================*/
+
+.pool-table-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
 }
