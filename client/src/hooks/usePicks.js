@@ -7,17 +7,14 @@ const initialState = {
 
 function picksReducer(state, action) {
   switch (action.type) {
+
     case "SELECT_TEAM": {
       const { game, pick } = action.payload;
 
       const gameId = String(game.game_id);
 
-      const gameDate = new Date(game.commence_time);
-
-      // Identify Monday evening games
-      const isMondayNight =
-        gameDate.getDay() === 1 &&
-        gameDate.getHours() >= 17;
+      // Get Monday Night Football flag from the API
+      const isMondayNight = game.is_monday_night === true;
 
       return {
         ...state,
@@ -27,7 +24,9 @@ function picksReducer(state, action) {
             gameId: gameId,
             game,
             pick,
-            team: pick === "A" ? game.away_team : game.home_team,
+            team: pick === "A"
+              ? game.away_team
+              : game.home_team,
             isMondayNight,
           },
         },

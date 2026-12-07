@@ -4,45 +4,9 @@ import { syncNFLSeason } from "../services/nflSchedule.service.js";
 
 const router = express.Router();
 
-router.get("/season/:season", async (req, res) => {
-  try {
-    const season = Number(req.params.season);
-
-    if (!Number.isInteger(season)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid NFL season.",
-      });
-    }
-
-    const result = await pool.query(
-      `SELECT
-         game_id,
-         season,
-         week,
-         away_team,
-         home_team,
-         commence_time
-       FROM public.nfl_games
-       WHERE season = $1
-       ORDER BY commence_time`,
-      [season]
-    );
-
-    res.json({
-      success: true,
-      season,
-      games: result.rows,
-    });
-  } catch (error) {
-    console.error("NFL SCHEDULE ERROR:", error.message);
-
-    res.status(500).json({
-      success: false,
-      message: "Unable to load NFL schedule.",
-    });
-  }
-});
+/*================================
+      GET NFL SEASON SCHEDULE
+================================*/
 
 router.get("/season/:season", async (req, res) => {
   try {
@@ -56,16 +20,19 @@ router.get("/season/:season", async (req, res) => {
     }
 
     const result = await pool.query(
-      `SELECT
-         game_id,
-         season,
-         week,
-         away_team,
-         home_team,
-         commence_time
-       FROM public.nfl_games
-       WHERE season = $1
-       ORDER BY commence_time`,
+      `
+      SELECT
+        game_id,
+        season,
+        week,
+        away_team,
+        home_team,
+        commence_time,
+        is_monday_night
+      FROM public.nfl_games
+      WHERE season = $1
+      ORDER BY commence_time
+      `,
       [season]
     );
 
@@ -74,6 +41,7 @@ router.get("/season/:season", async (req, res) => {
       season,
       games: result.rows,
     });
+
   } catch (error) {
     console.error("NFL SCHEDULE ERROR:", error.message);
 
@@ -95,7 +63,7 @@ router.post("/sync/:season", async (req, res) => {
     if (!Number.isInteger(season)) {
       return res.status(400).json({
         success: false,
-        message: "Invalid NFL season."
+        message: "Invalid NFL season.",
       });
     }
 
@@ -111,7 +79,7 @@ router.post("/sync/:season", async (req, res) => {
     res.json({
       success: true,
       message: `NFL ${season} schedule synchronized.`,
-      ...result
+      ...result,
     });
 
   } catch (error) {
@@ -123,9 +91,7 @@ router.post("/sync/:season", async (req, res) => {
     res.status(500).json({
       success: false,
       message: "Unable to synchronize NFL schedule.",
-      error:
-        error.response?.data ||
-        error.message
+      error: error.response?.data || error.message,
     });
   }
 });
@@ -159,13 +125,18 @@ router.get("/season/:season/week/:week", async (req, res) => {
         week,
         away_team,
         home_team,
-        commence_time
+        commence_time,
+        is_monday_night
       FROM public.nfl_games
       WHERE season = $1 AND week = $2
       ORDER BY commence_time
       `,
       [season, week]
     );
+
+    console.log("WEEKLY SCHEDULE ROUTE EXECUTED:");
+    
+    console.table(result.rows);
 
     res.json({
       success: true,
@@ -175,7 +146,10 @@ router.get("/season/:season/week/:week", async (req, res) => {
     });
 
   } catch (error) {
-    console.error("NFL WEEK SCHEDULE ERROR:", error.message);
+    console.error(
+      "NFL WEEK SCHEDULE ERROR:",
+      error.message
+    );
 
     res.status(500).json({
       success: false,

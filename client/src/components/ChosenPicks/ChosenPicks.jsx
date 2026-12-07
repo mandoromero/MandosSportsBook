@@ -33,7 +33,15 @@ export default function ChosenPicks({
       alert("Picks submitted successfully!");
       navigate("/nfl-pool-results");
     } catch (err) {
-      alert("Unable to submit picks.");
+      console.error(
+        "PICK SUBMISSION ERROR:",
+        err.response?.data || err.message
+      );
+
+      alert(
+        err.respoonse?.data?.message ||
+        "Unable to submit picks."
+      );
     }
   };
 

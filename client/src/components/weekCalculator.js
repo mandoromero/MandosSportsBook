@@ -1,10 +1,28 @@
 export default function getNFLWeek(gameDate) {
-  const WEEK1_START = new Date("2026-09-08T00:00:00");
+  const date = new Date(gameDate);
 
-  const diffMs = gameDate - WEEK1_START;
+  if (Number.isNaN(date.getTime())) return null;
+
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+  }).formatToParts(date);
+
+  const year = Number(parts.find(p => p.type === "year").value);
+  const month = Number(parts.find(p => p.type === "month").value);
+  const day = Number(parts.find(p => p.type === "day").value);
+
+  const WEEK1_START = Date.UTC(2026, 8, 9);
+  const currentDate = Date.UTC(year, month - 1, day);
+
+  const diffMs = currentDate - WEEK1_START;
   const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
 
   if (diffDays < 0) return null;
 
-  return Math.floor(diffDays / 7) + 1;
+  const week = Math.floor(diffDays / 7) + 1;
+
+  return week <= 18 ? week : null;
 }

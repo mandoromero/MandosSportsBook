@@ -1,12 +1,15 @@
-
 import { useState, useEffect } from "react";
 import axios from "axios";
 import PoolTable from "../../components/PoolTable/PoolTable";
+import getNFLWeek from "../../components/weekCalculator";
 import "../NFLPoolResults/NFLPoolResults.css";
 
 export default function NFLPoolResults() {
   const token = localStorage.getItem("token");
-  const week = 13;
+
+  // Automatically determine NFL season and week
+  const season = 2026;
+  const week = getNFLWeek(new Date());
 
   const [games, setGames] = useState([]);
   const [cards, setCards] = useState([]);
@@ -14,7 +17,7 @@ export default function NFLPoolResults() {
   const [error, setError] = useState("");
 
   const weekGames = games.filter(
-    (game) => Number(game.week) === week
+    (game) => Number(game.week) === Number(week)
   );
 
   useEffect(() => {
@@ -24,13 +27,19 @@ export default function NFLPoolResults() {
       return;
     }
 
+    if (!week) {
+      setLoading(false);
+      setError("No active NFL pool week.");
+      return;
+    }
+
     const fetchResults = async () => {
       try {
         setLoading(true);
         setError("");
 
         const res = await axios.get(
-          `http://localhost:5001/api/nfl/results/${week}?season=2026`,
+          `http://localhost:5001/api/nfl/results/${week}?season=${season}`,
           {
             headers: {
               Authorization: `Bearer ${token}`,
@@ -38,14 +47,20 @@ export default function NFLPoolResults() {
           }
         );
 
+        console.log("NFL SEASON:", season);
+        console.log("NFL WEEK:", week);
         console.log("GAMES:", res.data.games);
         console.log("ENTRIES:", res.data.entries);
         console.log("FIRST GAME:", res.data.games?.[0]);
         console.log("FIRST ENTRY:", res.data.entries?.[0]);
-        console.log("FIRST ENTRY PICKS:", res.data.entries?.[0]?.picks);
+        console.log(
+          "FIRST ENTRY PICKS:",
+          res.data.entries?.[0]?.picks
+        );
 
         setGames(res.data.games || []);
         setCards(res.data.entries || []);
+
       } catch (err) {
         console.error("Error fetching NFL pool results:", err);
         console.error("Response:", err.response?.data);
@@ -62,7 +77,7 @@ export default function NFLPoolResults() {
     };
 
     fetchResults();
-  }, [token, week]);
+  }, [token, week, season]);
 
   if (loading) return <p>Loading NFL pool results...</p>;
   if (error) return <p>{error}</p>;

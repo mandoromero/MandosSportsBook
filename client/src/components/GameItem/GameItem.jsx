@@ -9,13 +9,20 @@ export default function GameItem({
 
   return (
     <div className="game-item-container">
-      <span className="game-id">Game ID: {gameId}</span>
+      <span className="game-id">
+        Game ID: {gameId}
+      </span>
 
       <p className="game-time">
-        {new Date(game.commence_time).toLocaleTimeString("en-US", {
-          hour: "numeric",
-          minute: "2-digit",
-        })}
+        {new Date(game.commence_time).toLocaleTimeString(
+          "en-US",
+          {
+            timeZone: "America/New_York",
+            hour: "numeric",
+            minute: "2-digit",
+            timeZoneName: "short",
+          }
+        )}
       </p>
 
       <div className="game-matchup">

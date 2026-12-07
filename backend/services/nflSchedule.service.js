@@ -1,28 +1,100 @@
-
 import axios from "axios";
 import pool from "../config/db.js";
 
 const ESPN_NFL_BASE_URL =
   "https://site.api.espn.com/apis/site/v2/sports/football/nfl";
 
-// First day of your custom pool Week 1, in Eastern Time.
-const POOL_SEASON_START = "2026-09-09T00:00:00-04:00";
+const NFL_TIMEZONE = "America/New_York";
 
-function getPoolWeek(gameDate) {
-  const start = new Date(POOL_SEASON_START);
+// First day of custom pool Week 1.
+const POOL_SEASON_START = Date.UTC(2026, 8, 9);
+
+/*================================
+      GET EASTERN DATE PARTS
+================================*/
+
+function getEasternDateParts(gameDate) {
   const date = new Date(gameDate);
 
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: NFL_TIMEZONE,
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    weekday: "long",
+    hour: "numeric",
+    minute: "numeric",
+    hourCycle: "h23",
+  }).formatToParts(date);
+
+  const getPart = (type) =>
+    parts.find((part) => part.type === type)?.value;
+
+  return {
+    year: Number(getPart("year")),
+    month: Number(getPart("month")),
+    day: Number(getPart("day")),
+    weekday: getPart("weekday"),
+    hour: Number(getPart("hour")),
+    minute: Number(getPart("minute")),
+  };
+}
+
+/*================================
+      CALCULATE NFL POOL WEEK
+================================*/
+
+function getPoolWeek(gameDate) {
+  const easternDate = getEasternDateParts(gameDate);
+
+  if (!easternDate) {
+    return null;
+  }
+
+  const currentDate = Date.UTC(
+    easternDate.year,
+    easternDate.month - 1,
+    easternDate.day
+  );
+
   const daysSinceStart = Math.floor(
-    (date.getTime() - start.getTime()) /
+    (currentDate - POOL_SEASON_START) /
       (1000 * 60 * 60 * 24)
   );
 
-  if (daysSinceStart < 0) return null;
+  if (daysSinceStart < 0) {
+    return null;
+  }
 
   const week = Math.floor(daysSinceStart / 7) + 1;
 
   return week <= 18 ? week : null;
 }
+
+/*================================
+      IDENTIFY MONDAY NIGHT GAME
+================================*/
+
+function isMondayNightGame(gameDate) {
+  const easternDate = getEasternDateParts(gameDate);
+
+  if (!easternDate) {
+    return false;
+  }
+
+  return (
+    easternDate.weekday === "Monday" &&
+    easternDate.hour >= 17
+  );
+}
+
+/*================================
+      FETCH NFL GAMES BY WEEK
+================================*/
 
 async function getNFLWeekGames(season, week) {
   const response = await axios.get(
@@ -39,6 +111,10 @@ async function getNFLWeekGames(season, week) {
 
   return response.data?.events || [];
 }
+
+/*================================
+      FETCH COMPLETE NFL SEASON
+================================*/
 
 async function getNFLSeasonGames(season) {
   const allGames = [];
@@ -57,21 +133,26 @@ async function getNFLSeasonGames(season) {
     allGames.push(...games);
   }
 
-  // Avoid reporting success if ESPN returned no games at all.
   if (allGames.length === 0) {
     throw new Error(
       `ESPN returned no NFL games for ${season}. Check the API response and season parameters.`
     );
   }
 
-  // Avoid duplicate events if the API returns an event in
-  // more than one response.
+  // Remove duplicate ESPN game IDs.
   return [
     ...new Map(
-      allGames.map((game) => [String(game.id), game])
+      allGames.map((game) => [
+        String(game.id),
+        game,
+      ])
     ).values(),
   ];
 }
+
+/*================================
+      SYNCHRONIZE NFL SEASON
+================================*/
 
 export async function syncNFLSeason(season = 2026) {
   if (!Number.isInteger(Number(season))) {
@@ -79,6 +160,13 @@ export async function syncNFLSeason(season = 2026) {
   }
 
   season = Number(season);
+
+  // The custom pool start date is configured for 2026.
+  if (season !== 2026) {
+    throw new Error(
+      "The pool season start date is currently configured for 2026."
+    );
+  }
 
   const games = await getNFLSeasonGames(season);
 
@@ -98,8 +186,29 @@ export async function syncNFLSeason(season = 2026) {
       (team) => team.homeAway === "home"
     );
 
-    if (!event.id || !event.date || !away || !home) {
-      console.warn("⚠️ Skipping incomplete game:", event.id);
+    if (
+      !event.id ||
+      !event.date ||
+      !away?.team?.displayName ||
+      !home?.team?.displayName
+    ) {
+      console.warn(
+        "⚠️ Skipping incomplete game:",
+        event.id
+      );
+
+      skipped++;
+      continue;
+    }
+
+    const gameDate = new Date(event.date);
+
+    if (Number.isNaN(gameDate.getTime())) {
+      console.warn(
+        "⚠️ Invalid kickoff timestamp:",
+        event.id
+      );
+
       skipped++;
       continue;
     }
@@ -111,9 +220,16 @@ export async function syncNFLSeason(season = 2026) {
         `⚠️ Game ${event.id} falls outside the configured pool weeks:`,
         event.date
       );
+
       skipped++;
       continue;
     }
+
+    // Store kickoff time in UTC.
+    const commenceTime = gameDate.toISOString();
+
+    // Determine Monday Night Football in Eastern Time.
+    const isMondayNight = isMondayNightGame(event.date);
 
     const result = await pool.query(
       `
@@ -123,16 +239,20 @@ export async function syncNFLSeason(season = 2026) {
         week,
         away_team,
         home_team,
-        commence_time
+        commence_time,
+        is_monday_night
       )
-      VALUES ($1, $2, $3, $4, $5, $6)
+      VALUES ($1, $2, $3, $4, $5, $6::timestamptz, $7)
+
       ON CONFLICT (game_id)
       DO UPDATE SET
         season = EXCLUDED.season,
         week = EXCLUDED.week,
         away_team = EXCLUDED.away_team,
         home_team = EXCLUDED.home_team,
-        commence_time = EXCLUDED.commence_time
+        commence_time = EXCLUDED.commence_time,
+        is_monday_night = EXCLUDED.is_monday_night
+
       RETURNING (xmax = 0) AS inserted
       `,
       [
@@ -141,7 +261,8 @@ export async function syncNFLSeason(season = 2026) {
         poolWeek,
         away.team.displayName,
         home.team.displayName,
-        event.date,
+        commenceTime,
+        isMondayNight,
       ]
     );
 
@@ -152,9 +273,18 @@ export async function syncNFLSeason(season = 2026) {
     }
   }
 
+  /*================================
+        VERIFY GAMES BY POOL WEEK
+  ================================*/
+
   const countResult = await pool.query(
     `
-    SELECT week, COUNT(*)::int AS total_games
+    SELECT
+      week,
+      COUNT(*)::int AS total_games,
+      COUNT(*) FILTER (
+        WHERE is_monday_night = TRUE
+      )::int AS monday_night_games
     FROM public.nfl_games
     WHERE season = $1
     GROUP BY week
@@ -165,7 +295,10 @@ export async function syncNFLSeason(season = 2026) {
 
   const gamesByWeek = countResult.rows;
 
-  console.log("✅ Games stored by pool week:", gamesByWeek);
+  console.log(
+    "✅ Games stored by pool week:",
+    gamesByWeek
+  );
 
   return {
     season,
