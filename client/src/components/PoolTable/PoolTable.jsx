@@ -102,95 +102,97 @@ export default function PoolTable({
       {sortedGames.length === 0 ? (
         <p>No games found for Week {displayWeek}.</p>
       ) : (
-        <table className="pool-table">
-          <thead>
-            <tr className="pool-header-row">
-              <th className="rotate">Entry Code</th>
-              <th className="rotate">First Name</th>
-              <th className="rotate">Last Name</th>
+        <div className="pool-table-scroll">
+          <table className="pool-table">
+            <thead>
+              <tr className="pool-header-row">
+                <th className="rotate sticky-entry-code">Entry Code</th>
+                <th className="rotate sticky-first-name">First Name</th>
+                <th className="rotate sticky-last-name">Last Name</th>
 
-              {sortedGames.map((game) => (
-                <th key={game.game_id} className="rotate">
-                  <div className="header-game">
-                    <div className="game-id">
-                      Game ID: {game.game_id}
+                {sortedGames.map((game) => (
+                  <th key={game.game_id} className="rotate">
+                    <div className="header-game">
+                      <div className="game-id">
+                        Game ID: {game.game_id}
+                      </div>
+                      <div className="team">
+                        {game.home_team}
+                      </div>
+
+                      <div className="vs">vs.</div>
+
+                      <div className="team">
+                        {game.away_team}
+                      </div>
                     </div>
-                    <div className="team">
-                      {game.home_team}
-                    </div>
+                  </th>
+                ))}
 
-                    <div className="vs">vs.</div>
+                <th className="rotate">W-L</th>
+                <th className="rotate">MNF Total</th>
+              </tr>
+            </thead>
 
-                    <div className="team">
-                      {game.away_team}
-                    </div>
-                  </div>
-                </th>
-              ))}
+            <tbody>
+              {cards.map((card) => {
+                const { wins, losses } = calculateRecord(
+                  card.picks,
+                  sortedGames
+                );
 
-              <th className="rotate">W-L</th>
-              <th className="rotate">MNF Total</th>
-            </tr>
-          </thead>
+                return (
+                  <tr key={card.card_id}>
+                    <td className="sticky-entry-code">{card.entry_code}</td>
+                    <td className="sticky-first-name">{card.first_name}</td>
+                    <td className="sticky-last-name">{card.last_name}</td>
 
-          <tbody>
-            {cards.map((card) => {
-              const { wins, losses } = calculateRecord(
-                card.picks,
-                sortedGames
-              );
+                    {sortedGames.map((game) => {
+                      const pickedTeam = getPickedTeam(
+                        card.picks,
+                        game
+                      );
 
-              return (
-                <tr key={card.card_id}>
-                  <td>{card.entry_code}</td>
-                  <td>{card.first_name}</td>
-                  <td>{card.last_name}</td>
+                      const pickResult = getPickResult(
+                        card.picks,
+                        game
+                      );
 
-                  {sortedGames.map((game) => {
-                    const pickedTeam = getPickedTeam(
-                      card.picks,
-                      game
-                    );
+                      return (
+                        <td
+                          key={game.game_id}
+                          className={`pick-${pickResult}`}
+                        >
+                          {pickedTeam}
+                        </td>
+                      );
+                    })}
 
-                    const pickResult = getPickResult(
-                      card.picks,
-                      game
-                    );
+                    {/* Wins and Losses */}
 
-                    return (
-                      <td
-                        key={game.game_id}
-                        className={`pick-${pickResult}`}
-                      >
-                        {pickedTeam}
-                      </td>
-                    );
-                  })}
+                    <td className="win-loss-record">
+                      <span className="wins-count">
+                        {wins}
+                      </span>
 
-                  {/* Wins and Losses */}
+                      {"-"}
 
-                  <td className="win-loss-record">
-                    <span className="wins-count">
-                      {wins}
-                    </span>
+                      <span className="losses-count">
+                        {losses}
+                      </span>
+                    </td>
 
-                    {"-"}
+                    {/* Member's MNF Prediction */}
 
-                    <span className="losses-count">
-                      {losses}
-                    </span>
-                  </td>
-
-                  {/* Member's MNF Prediction */}
-
-                  <td>
-                    {card.monday_total_points ?? "-"}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                    <td>
+                      {card.monday_total_points ?? "-"}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div> 
       )}
     </div>
   );

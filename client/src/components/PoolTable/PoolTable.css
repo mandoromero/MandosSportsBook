@@ -1,3 +1,25 @@
+/*================================
+      HORIZONTAL TABLE SCROLLING
+================================*/
+
+.pool-table-container {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.pool-table-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  padding-bottom: 15px;
+}
+
+.pool-table {
+  width: max-content;
+  min-width: 100%;
+}
+
 .pool-table-container {
     display: flex;
     flex-direction: column;
@@ -189,4 +211,22 @@
   width: 100%;
   max-width: 100%;
   overflow-x: auto;
+}
+
+.pool-table-scroll::-webkit-scrollbar {
+  height: 12px;
+}
+
+.pool-table-scroll::-webkit-scrollbar-track {
+  background: #e0e0e0;
+  border-radius: 6px;
+}
+
+.pool-table-scroll::-webkit-scrollbar-thumb {
+  background: #555;
+  border-radius: 6px;
+}
+
+.pool-table-scroll::-webkit-scrollbar-thumb:hover {
+  background: #333;
 }

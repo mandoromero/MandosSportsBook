@@ -1,5 +1,7 @@
 .pool-results-container {
     width: 100%;
+    max-width: 100%;
+    min-width: 0;
     height: 100%;
     overflow-x: auto;
     overflow-y: auto;
