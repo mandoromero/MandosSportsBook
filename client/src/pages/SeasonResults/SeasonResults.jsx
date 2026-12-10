@@ -1,6 +1,7 @@
 
 import { useState, useEffect } from "react";
 import axios from "axios";
+import SeasonStandings from "../../components/SeasonStandings/SeasonStandings";
 import "./SeasonResults.css";
 
 export default function SeasonResults() {
@@ -10,10 +11,6 @@ export default function SeasonResults() {
   const [standings, setStandings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
-  /*================================
-        FETCH SEASON RESULTS
-  ================================*/
 
   useEffect(() => {
     if (!token) {
@@ -36,12 +33,20 @@ export default function SeasonResults() {
           }
         );
 
+        console.log("NFL SEASON:", season);
+        console.log("SEASON STANDINGS:", res.data.standings);
+
         setStandings(res.data.standings || []);
 
       } catch (err) {
         console.error("SEASON RESULTS ERROR:", err);
 
         setError("Unable to load season results.");
+
+        if (err.response?.status === 401) {
+          localStorage.removeItem("token");
+          window.location.href = "/login";
+        }
       } finally {
         setLoading(false);
       }
@@ -50,81 +55,17 @@ export default function SeasonResults() {
     fetchSeasonResults();
   }, [token, season]);
 
-  /*================================
-        SORT SEASON STANDINGS
-  ================================*/
-
-  const sortedStandings = [...standings].sort(
-    (a, b) =>
-      Number(b.winning_percentage) -
-      Number(a.winning_percentage) ||
-      Number(b.wins) - Number(a.wins) ||
-      Number(a.member_id) - Number(b.member_id)
-  );
-
-  if (loading) {
-    return <p>Loading season results...</p>;
-  }
-
-  if (error) {
-    return <p>{error}</p>;
-  }
-
   return (
     <div className="season-results-container">
       <h1>{season} Season Results</h1>
 
-      <div className="season-results-scroll">
-        <table className="season-results-table">
-          <thead>
-            <tr className="season-results-header">
-              <th>Rank</th>
-              <th>Member ID</th>
-              <th>Username</th>
-              <th>Wins/Losses</th>
-              <th>Winning Percentage</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {sortedStandings.length === 0 ? (
-              <tr>
-                <td colSpan={5}>
-                  No season results available.
-                </td>
-              </tr>
-            ) : (
-              sortedStandings.map((member, index) => (
-                <tr key={member.member_id}>
-                  <td>{index + 1}</td>
-
-                  <td>{member.member_id}</td>
-
-                  <td>{member.username}</td>
-
-                  <td className="season-record">
-                    <span className="season-wins">
-                      {member.wins}
-                    </span>
-
-                    {"-"}
-
-                    <span className="season-losses">
-                      {member.losses}
-                    </span>
-                  </td>
-
-                  <td>
-                    {Number(
-                      member.winning_percentage
-                    ).toFixed(2)}%
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+      {loading ? (
+        <p>Loading season results...</p>
+      ) : error ? (
+        <p>{error}</p>
+      ) : (
+        <SeasonStandings standings={standings} />
+      )}
     </div>
   );
 }

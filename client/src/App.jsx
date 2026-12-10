@@ -12,6 +12,7 @@ import Delete from "./pages/Delete/Delete";
 import ProtectedRoute from "./components/ProtectedRoute/ProtectedRoute";
 import NFLGames from "./pages/NFLGames/NFLGames";
 import NFLPoolResults from "./pages/NFLPoolResults/NFLPoolResults";
+import SeasonResults from "./pages/SeasonResults/SeasonResults";
 
 export default function App() {
   return (
@@ -66,7 +67,15 @@ export default function App() {
               <NFLPoolResults />
             </ProtectedRoute>
           }
-      />
+        />
+        <Route 
+          path="/season-results"
+          element={
+            <ProtectedRoute>
+              <SeasonResults />
+            </ProtectedRoute>
+          }
+        />
       </Routes>
     </Router>
   );
