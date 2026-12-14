@@ -107,8 +107,7 @@ export default function PoolTable({
             <thead>
               <tr className="pool-header-row">
                 <th className="rotate sticky-entry-code">Entry Code</th>
-                <th className="rotate sticky-first-name">First Name</th>
-                <th className="rotate sticky-last-name">Last Name</th>
+                <th className="rotate sticky-username">Username</th>
 
                 {sortedGames.map((game) => (
                   <th key={game.game_id} className="rotate">
@@ -144,8 +143,7 @@ export default function PoolTable({
                 return (
                   <tr key={card.card_id}>
                     <td className="sticky-entry-code">{card.entry_code}</td>
-                    <td className="sticky-first-name">{card.first_name}</td>
-                    <td className="sticky-last-name">{card.last_name}</td>
+                    <td className="sticky-username">{card.username}</td>
 
                     {sortedGames.map((game) => {
                       const pickedTeam = getPickedTeam(

@@ -7,6 +7,7 @@ const router = express.Router();
 /*-----------------------------
       SAVE NFL MEMBER PICKS
 ------------------------------*/
+
 router.post("/", protect, async (req, res) => {
   let client;
 
@@ -91,6 +92,16 @@ router.post("/", protect, async (req, res) => {
       ])
     );
 
+    // Verify that scheduled games exist
+    if (validGames.size === 0) {
+      await client.query("ROLLBACK");
+
+      return res.status(400).json({
+        success: false,
+        message: "No scheduled games found for this season and week.",
+      });
+    }
+
     /*----------------------------------
         3. VALIDATE GAME IDS AND TEAMS
     ----------------------------------*/
@@ -141,17 +152,47 @@ router.post("/", protect, async (req, res) => {
     }
 
     /*----------------------------------
-        4. CREATE PICK CARD ENTRY
+        4. VALIDATE COMPLETE ENTRY
+    ----------------------------------*/
+
+    const requiredPicks = validGames.size;
+    const submittedPicks = Object.keys(picksJson).length;
+    const missingPicks = requiredPicks - submittedPicks;
+
+    if (submittedPicks !== requiredPicks) {
+      await client.query("ROLLBACK");
+
+      return res.status(400).json({
+        success: false,
+        message: `Incomplete entry. You must select a team for all ${requiredPicks} games.`,
+        requiredPicks,
+        submittedPicks,
+        missingPicks,
+      });
+    }
+
+    console.log("Required Picks:", requiredPicks);
+    console.log("Submitted Picks:", submittedPicks);
+    console.log("Missing Picks:", missingPicks);
+    console.log("Entry Validation: Complete");
+
+    /*----------------------------------
+        5. CREATE PICK CARD ENTRY
     ----------------------------------*/
 
     const entryResult = await client.query(
       `
       INSERT INTO public.pick_cards
-        (member_id, week, monday_total_points)
-      VALUES ($1, $2, $3)
+        (
+          member_id,
+          season,
+          week,
+          monday_total_points
+        )
+      VALUES ($1, $2, $3, $4)
       RETURNING id
       `,
-      [memberId, nflWeek, totalPoints]
+      [memberId, nflSeason, nflWeek, totalPoints]
     );
 
     const entryId = entryResult.rows[0].id;
@@ -159,7 +200,7 @@ router.post("/", protect, async (req, res) => {
     console.log("Created Entry:", entryId);
 
     /*----------------------------------
-        5. CREATE ENTRY CODE
+        6. CREATE ENTRY CODE
         Format: memberId-week-entryId
     ----------------------------------*/
 
@@ -176,7 +217,7 @@ router.post("/", protect, async (req, res) => {
     );
 
     /*----------------------------------
-        6. SAVE JSONB PICKS
+        7. SAVE JSONB PICKS
     ----------------------------------*/
 
     await client.query(
@@ -188,21 +229,37 @@ router.post("/", protect, async (req, res) => {
       [entryId, nflWeek, JSON.stringify(picksJson)]
     );
 
+    /*----------------------------------
+        8. COMMIT TRANSACTION
+    ----------------------------------*/
+
     await client.query("COMMIT");
 
     console.log("Saved Picks:", picksJson);
     console.log("Entry Code:", entryCode);
 
+    /*----------------------------------
+        9. RETURN SUCCESS RESPONSE
+    ----------------------------------*/
+
     return res.json({
       success: true,
       entryId,
       entryCode,
+      season: nflSeason,
+      week: nflWeek,
+      requiredPicks,
+      submittedPicks,
       message: "Entry submitted successfully!",
     });
 
   } catch (err) {
     if (client) {
-      await client.query("ROLLBACK");
+      try {
+        await client.query("ROLLBACK");
+      } catch (rollbackErr) {
+        console.error("ROLLBACK ERROR:", rollbackErr);
+      }
     }
 
     console.error("🔥 BACKEND ERROR:", err.message);

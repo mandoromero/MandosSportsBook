@@ -1,4 +1,3 @@
-
 import express from "express";
 import pool from "../config/db.js";
 
@@ -25,7 +24,10 @@ router.get("/:week", async (req, res) => {
       });
     }
 
-    // 1. Get games for the requested season and week.
+    /*----------------------------------
+        1. GET NFL GAMES
+    ----------------------------------*/
+
     const gamesResult = await pool.query(
       `
       SELECT
@@ -56,31 +58,43 @@ router.get("/:week", async (req, res) => {
       [season, week]
     );
 
-    // 2. Get pool entries and their saved picks.
+    /*----------------------------------
+        2. GET MEMBER ENTRIES
+    ----------------------------------*/
+
     const entriesResult = await pool.query(
-    `
+      `
       SELECT
         pc.id AS card_id,
         pc.entry_code,
         pc.member_id,
+        pc.season,
         pc.week,
         pc.monday_total_points,
         m.username,
         m.first_name,
         m.last_name,
         COALESCE(cp.picks, '{}'::jsonb) AS picks
+
       FROM public.pick_cards pc
+
       INNER JOIN public.members m
         ON m.id = pc.member_id
+
       LEFT JOIN public.card_picks cp
         ON cp.card_id = pc.id
-      WHERE pc.week = $1
+
+      WHERE pc.season = $1 AND pc.week = $2
+
       ORDER BY m.username, pc.id
-    `,
-  [week]
+      `,
+  [season, week]
 );
 
-    // 3. Return results.
+    /*----------------------------------
+        3. RETURN POOL RESULTS
+    ----------------------------------*/
+
     res.json({
       success: true,
       season,

@@ -1,0 +1,63 @@
+.diagonal-cell {
+    --cell-size: 100;
+
+    position: reletive;
+    box-sizing: border-box;
+    overflow: hidden
+}
+
+.diagonal-column {
+    width: var(--cell-size);
+    height: calc(var(--cell-size) / 2);
+    background-color: #52677e;
+    color: white;
+}
+
+.diagonal-row{
+    width: cal(var(--cell-size) / 2);
+    height: var(--cell-size);
+    background-color: #52677e;
+    color: white;
+}
+
+.diagona-line line {
+    stroke: currentColor;
+    stroke-width: 1px;
+}
+
+/* Individula editable values */
+
+.diagonal-cell,
+.diagonal-value {
+    position: absolute;
+    width: 50%;
+    height: 50%;
+    box-sizing: border-box;
+    background-color: transparent;
+    color: inherit;
+    border: none;
+    padding: 20px;
+    text-align: center;
+    font-size: 14px;
+    outline: none;
+}
+
+/* Upper-left value */
+
+.diagonal-cell .upper-left {
+  top: 0;
+  left: 0;
+}
+
+/* Lower-right value */
+
+.diagonal-cell .lower-right {
+  bottom: 0;
+  right: 0;
+}
+
+.diagonal-cell .diagonal-value:focus {
+  background-color: rgba(0, 123, 255, 0.15);
+  outline: 1px solid #007bff;
+  outline-offset: -1px;
+}

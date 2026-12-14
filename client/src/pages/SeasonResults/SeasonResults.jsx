@@ -1,16 +1,23 @@
-
 import { useState, useEffect } from "react";
 import axios from "axios";
 import SeasonStandings from "../../components/SeasonStandings/SeasonStandings";
-import "./SeasonResults.css";
+import "../SeasonResults/SeasonResults.css";
 
 export default function SeasonResults() {
   const token = localStorage.getItem("token");
   const season = 2026;
 
+  /*----------------------------------
+      1. MANAGE SEASON RESULTS STATE
+  ----------------------------------*/
+
   const [standings, setStandings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  /*----------------------------------
+      2. FETCH SEASON RESULTS
+  ----------------------------------*/
 
   useEffect(() => {
     if (!token) {
@@ -24,7 +31,7 @@ export default function SeasonResults() {
         setLoading(true);
         setError("");
 
-        const res = await axios.get(
+        const response = await axios.get(
           `http://localhost:5001/api/nfl/season-results/${season}`,
           {
             headers: {
@@ -34,19 +41,21 @@ export default function SeasonResults() {
         );
 
         console.log("NFL SEASON:", season);
-        console.log("SEASON STANDINGS:", res.data.standings);
+        console.log("SEASON STANDINGS:", response.data.standings);
 
-        setStandings(res.data.standings || []);
+        setStandings(response.data.standings || []);
 
       } catch (err) {
-        console.error("SEASON RESULTS ERROR:", err);
+        console.error(
+          "SEASON RESULTS ERROR:",
+          err.response?.data || err.message
+        );
 
-        setError("Unable to load season results.");
+        setError(
+          err.response?.data?.message ||
+          "Unable to load season results."
+        );
 
-        if (err.response?.status === 401) {
-          localStorage.removeItem("token");
-          window.location.href = "/login";
-        }
       } finally {
         setLoading(false);
       }
@@ -55,17 +64,29 @@ export default function SeasonResults() {
     fetchSeasonResults();
   }, [token, season]);
 
-  return (
-    <div className="season-results-container">
-      <h1>{season} Season Results</h1>
+  /*----------------------------------
+      3. DISPLAY SEASON RESULTS
+  ----------------------------------*/
 
-      {loading ? (
-        <p>Loading season results...</p>
-      ) : error ? (
-        <p>{error}</p>
-      ) : (
-        <SeasonStandings standings={standings} />
-      )}
-    </div>
-  );
+  return (
+  <div className="season-results-container">
+
+    <h1 className="season-results-title">
+      {season} NFL Season Results
+    </h1>
+
+    {loading && (
+      <p>Loading season results...</p>
+    )}
+
+    {error && (
+      <p className="season-results-error">
+        {error}
+      </p>
+    )}
+
+    <SeasonStandings standings={standings} />
+
+  </div>
+);
 }

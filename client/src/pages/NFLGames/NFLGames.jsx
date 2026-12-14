@@ -10,32 +10,72 @@ export default function NFLGames() {
   const token = localStorage.getItem("token");
   const navigate = useNavigate();
 
-  // Determine NFL season and current week
+  /*----------------------------------
+      1. DETERMINE SEASON AND WEEK
+  ----------------------------------*/
+
   const season = 2026;
   const nflWeek = getNFLWeek(new Date());
 
-  // Fetch NFL games from PostgreSQL
+  /*----------------------------------
+      2. FETCH NFL GAMES
+  ----------------------------------*/
+
   const { games = [], loading, error } = useGames(
     token,
     nflWeek,
     season
   );
 
-  // Manage selected picks
+  /*----------------------------------
+      3. MANAGE SELECTED PICKS
+  ----------------------------------*/
+
   const { state, selectTeam, setPoints } = usePicks();
 
-  console.log("SELECTED PICKS:", state.selectedTeam);
+  /*----------------------------------
+      4. FILTER GAMES BY SEASON AND WEEK
+  ----------------------------------*/
 
-  // Group games by NFL week
-  const gamesByWeek = games.reduce((acc, game) => {
+  const weekGames = games.filter(
+    (game) =>
+      Number(game.season) === Number(season) &&
+      Number(game.week) === Number(nflWeek)
+  );
+
+  /*----------------------------------
+      5. GROUP GAMES BY NFL WEEK
+  ----------------------------------*/
+
+  const gamesByWeek = weekGames.reduce((acc, game) => {
     const week = game.week;
 
-    if (!acc[week]) acc[week] = [];
+    if (!acc[week]) {
+      acc[week] = [];
+    }
 
     acc[week].push(game);
 
     return acc;
   }, {});
+
+  /*----------------------------------
+      6. DEBUGGING
+  ----------------------------------*/
+
+  console.log("NFL SEASON:", season);
+  console.log("NFL WEEK:", nflWeek);
+  console.log("WEEK GAMES:", weekGames);
+  console.log("REQUIRED PICKS:", weekGames.length);
+  console.log("SELECTED PICKS:", state.selectedTeam);
+  console.log(
+    "SUBMITTED PICKS:",
+    Object.keys(state.selectedTeam).length
+  );
+
+  /*----------------------------------
+      7. DISPLAY NFL GAMES AND PICKS
+  ----------------------------------*/
 
   return (
     <div className="nfl-games-container">
@@ -62,6 +102,8 @@ export default function NFLGames() {
               totalPoints={state.totalPoints}
               setTotalPoints={setPoints}
               nflWeek={nflWeek}
+              season={season}
+              games={weekGames}
               token={token}
               navigate={navigate}
             />
