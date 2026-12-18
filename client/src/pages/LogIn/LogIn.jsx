@@ -46,7 +46,7 @@ export default function LogIn() {
     navigate(`/profile/${res.data.user.id}`);
 
   } catch (err) {
-    console.error(err);
+    console.error("Login failed:", err.response?.status);
 
     alert(
       err.response?.data?.message ||
