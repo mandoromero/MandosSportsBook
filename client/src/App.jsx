@@ -13,6 +13,7 @@ import ProtectedRoute from "./components/ProtectedRoute/ProtectedRoute";
 import NFLGames from "./pages/NFLGames/NFLGames";
 import NFLPoolResults from "./pages/NFLPoolResults/NFLPoolResults";
 import SeasonResults from "./pages/SeasonResults/SeasonResults";
+import SuperBowlPool from "./pages/SuperBowlPool/SuperBowlPool";
 
 export default function App() {
   return (
@@ -74,6 +75,14 @@ export default function App() {
             <ProtectedRoute>
               <SeasonResults />
             </ProtectedRoute>
+          }
+        />
+        <Route 
+          path="/super-bowl-pool"
+          element={
+            <protectedRoute>
+              <SuperBowlPool />
+            </protectedRoute>
           }
         />
       </Routes>

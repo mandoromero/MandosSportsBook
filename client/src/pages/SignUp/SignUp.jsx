@@ -54,12 +54,6 @@ export default function SignUp() {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    console.log("SUBMIT CLICKED");
-    console.log(formData);
-
-    console.log("password:", formData.password);
-    console.log("verify:", formData.verifyPassword);
-
     if (formData.password !== formData.verifyPassword) {
       setError("Passwords do not match");
       return;
@@ -71,25 +65,23 @@ export default function SignUp() {
     }
 
     try {
-      console.log("SENDING TO BACKEND...", formData);
-
       const { verifyPassword, ...userData } = formData;
 
-      const res = await axios.post(
+      await axios.post(
         "http://localhost:5001/api/auth/signup",
         userData
       );
 
-      console.log("SUCCESS:", res.data);
-
       navigate("/login");
 
     } catch (err) {
-      console.log("❌ AXIOS ERROR:");
-      console.log(err);
-      console.log(err.response?.data);
+      console.error(
+        "Signup failed:",
+        err.response?.status
+      );
 
       setError(
+        err.response?.data?.errors?.join(", ") ||
         err.response?.data?.message ||
         "Signup failed"
       );

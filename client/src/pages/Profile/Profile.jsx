@@ -148,6 +148,12 @@ export default function Profile() {
         </Link>
       )}
 
+      {token && (
+        <Link to="/super-bowl-pool" className="nfl-games-link">
+          Super Bowl Pool
+        </Link>
+      )}
+
       <h2 className="profile-title">Profile</h2>
       <div className="money">
         <div id="balance-container" className="money-containere">

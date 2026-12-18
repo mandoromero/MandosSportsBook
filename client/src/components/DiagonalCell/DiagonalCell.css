@@ -1,45 +1,96 @@
-.diagonal-cell {
-    --cell-size: 100;
+/* Base diagonal header */
 
-    position: reletive;
-    box-sizing: border-box;
-    overflow: hidden
+.diagonal-cell {
+  position: relative;
+  box-sizing: border-box;
+  overflow: hidden;
+  background-color: #52677e;
+  color: #ffffff;
+  padding: 0;
+  margin: 0;
 }
+
+/* Column headers: 200px x 100px */
 
 .diagonal-column {
-    width: var(--cell-size);
-    height: calc(var(--cell-size) / 2);
-    background-color: #52677e;
-    color: white;
+  width: var(--cell-size, 200px);
+  height: var(--column-header-height, 100px);
 }
 
-.diagonal-row{
-    width: cal(var(--cell-size) / 2);
-    height: var(--cell-size);
-    background-color: #52677e;
-    color: white;
+/* Row headers: 115px x 200px */
+
+.diagonal-row {
+  width: var(--row-header-width, 115px);
+  height: var(--cell-size, 200px);
 }
 
-.diagona-line line {
-    stroke: currentColor;
-    stroke-width: 1px;
+/* Corner-to-corner diagonal line */
+
+.diagonal-cell .diagonal-line {
+  position: absolute;
+
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+
+  display: block;
+
+  width: 100%;
+  height: 100%;
+
+  max-width: none;
+  max-height: none;
+
+  padding: 0;
+  margin: 0;
+  border: none;
+
+  box-sizing: border-box;
+
+  transform: none;
+  pointer-events: none;
+
+  z-index: 2;
 }
 
-/* Individula editable values */
+/* Diagonal line appearance */
 
-.diagonal-cell,
-.diagonal-value {
-    position: absolute;
-    width: 50%;
-    height: 50%;
-    box-sizing: border-box;
-    background-color: transparent;
-    color: inherit;
-    border: none;
-    padding: 20px;
-    text-align: center;
-    font-size: 14px;
-    outline: none;
+.diagonal-cell .diagonal-line line {
+  stroke: #ffffff;
+  stroke-width: 1px;
+  stroke-linecap: square;
+}
+
+/* Shared editable header values */
+
+.diagonal-cell .diagonal-value {
+  position: absolute;
+  display: block;
+
+  width: 50%;
+  height: 50%;
+
+  box-sizing: border-box;
+
+  background-color: transparent;
+  color: #ffffff;
+
+  border: none;
+  border-radius: 0;
+
+  padding: 0;
+  margin: 0;
+
+  text-align: center;
+  font-size: 30px;
+  font-weight: bold;
+
+  writing-mode: horizontal-tb;
+  transform: none;
+
+  outline: none;
+  z-index: 1;
 }
 
 /* Upper-left value */
@@ -56,8 +107,10 @@
   right: 0;
 }
 
+/* Selected input */
+
 .diagonal-cell .diagonal-value:focus {
-  background-color: rgba(0, 123, 255, 0.15);
-  outline: 1px solid #007bff;
-  outline-offset: -1px;
+  background-color: rgba(255, 255, 255, 0.15);
+  outline: 2px solid #007bff;
+  outline-offset: -2px;
 }

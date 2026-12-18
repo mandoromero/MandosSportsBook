@@ -1,0 +1,178 @@
+/* Table container */
+
+.super-bowl-table-container {
+  --cell-size: 200px;
+  --column-header-height: 100px;
+  --row-header-width: 115px;
+  --main-row-header-width: 75px;
+  --main-column-header-height: 75px;
+  --border-color: #8493a3;
+
+  width: 100%;
+  overflow-x: auto;
+  padding: 20px 0;
+}
+
+/* Main table */
+
+.super-bowl-table {
+  border-collapse: collapse;
+  table-layout: fixed;
+
+  width: calc(
+    (var(--cell-size) * 5) +
+    var(--row-header-width) +
+    var(--main-row-header-width)
+  );
+
+  margin: 0 auto;
+  text-align: center;
+}
+
+/* All table cells */
+
+.super-bowl-table th,
+.super-bowl-table td {
+  box-sizing: border-box;
+  border: 1px solid var(--border-color);
+  padding: 0;
+}
+
+/* Define column widths */
+
+.super-bowl-table .main-row-column {
+  width: var(--main-row-header-width);
+}
+
+.super-bowl-table .row-header-column {
+  width: var(--row-header-width);
+}
+
+.super-bowl-table .data-column {
+  width: var(--cell-size);
+}
+
+/* Main horizontal header */
+
+.super-bowl-table .main-column-header {
+  height: var(--main-column-header-height);
+  background-color: #243447;
+  color: #ffffff;
+}
+
+/* Main horizontal header input */
+
+.super-bowl-table .main-column-header input {
+  display: block;
+  width: 100%;
+  height: var(--main-column-header-height);
+  box-sizing: border-box;
+  background-color: transparent;
+  color: inherit;
+  border: none;
+  padding: 5px;
+  margin: 0;
+  text-align: center;
+  font-size: 30px;
+  font-weight: bold;
+}
+
+/* Main vertical header */
+
+.super-bowl-table .main-row-header {
+  position: relative;
+  width: var(--main-row-header-width);
+  background-color: #243447;
+  color: #ffffff;
+}
+
+/* Vertical header content */
+
+.super-bowl-table .vertical-header-content {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Main vertical header input */
+
+.super-bowl-table .main-row-header input {
+  position: absolute;
+  width: calc(var(--cell-size) * 5 - 10px);
+  height: var(--main-row-header-width);
+  box-sizing: border-box;
+  transform: rotate(-90deg);
+  background-color: transparent;
+  color: inherit;
+  border: none;
+  padding: 5px;
+  margin: 0;
+  text-align: center;
+  font-size: 30px;
+  font-weight: bold;
+}
+
+/* Individual column headers: 200 x 100 */
+
+.super-bowl-table .column-header {
+  width: var(--cell-size);
+  height: var(--column-header-height);
+  background-color: #52677e;
+}
+
+/* Individual row headers: 115 x 200 */
+
+.super-bowl-table .row-header {
+  width: var(--row-header-width);
+  height: var(--cell-size);
+  background-color: #52677e;
+}
+
+/* Inner 25 data cells: 200 x 200 */
+
+.super-bowl-table .data-cell {
+  width: var(--cell-size);
+  min-width: var(--cell-size);
+  max-width: var(--cell-size);
+
+  height: var(--cell-size);
+  min-height: var(--cell-size);
+  max-height: var(--cell-size);
+
+  background-color: #ffffff;
+  color: #000000;
+}
+
+/* Data cell input */
+
+.super-bowl-table .data-cell input {
+  display: block;
+  width: 100%;
+  height: var(--cell-size);
+  box-sizing: border-box;
+  background-color: transparent;
+  color: inherit;
+  border: none;
+  border-radius: 0;
+  padding: 5px;
+  margin: 0;
+  text-align: center;
+  font-size: 22px;
+  font-weight: normal;
+}
+
+/* Highlight selected input */
+
+.super-bowl-table input:focus {
+  outline: 2px solid #007bff;
+  outline-offset: -2px;
+}
+
+/* Empty upper-left corner */
+
+.super-bowl-table .empty-cell {
+  border: none;
+  background-color: transparent;
+}

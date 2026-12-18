@@ -1,52 +1,73 @@
-import "../DiagonalCell/DiagonalCell.css";
+import "./DiagonalCell.css";
 
 export default function DiagonalCell({
-    value,
-    onChange,
-    type = "data",
+  value,
+  onChange,
+  type = "column",
+  label = "Header",
 }) {
-    return (
-        <div className="diagonal-cell diagonal--${type}">
-            <input 
-                type="text"
-                className="diagonal-value upper-left"
-                aria-label="Upper left value"
-                value={value.upperleft}
-                onChange={(e) => {
-                    onChange({
-                        ...value,
-                        upperLeft: e.target.value
-                    })
-                }}
-            />
-            
-            <svg 
-                className="diagonal-line"
-                viewBox="0 0 100 100"
-                preserveAspectRatio="none"
-                aria-hidden="true"
-            >
-                <line
-                    x1="100"
-                    y1="0"
-                    x2="0"
-                    y2="100"
-                    vectorEffect="non-scaling-stroke"
-                />
-            </svg>
+  const updateUpperLeft = (newValue) => {
+    onChange({
+      ...value,
+      upperLeft: newValue,
+    });
+  };
 
-            <input 
-                type="text"
-                className="diagonal-value lower-right"
-                aria-label="Lower right value"
-                value={value.lowerRight}
-                onChange={(e) => {
-                    onChange({
-                        ...value,
-                        lowerRight: e.target.value,
-                    })
-                }}
-            />
-        </div>
-    )
+  const updateLowerRight = (newValue) => {
+    onChange({
+      ...value,
+      lowerRight: newValue,
+    });
+  };
+
+  return (
+    <div className={`diagonal-cell diagonal-${type}`}>
+
+      {/* Upper-left value */}
+
+      <input
+        type="text"
+        className="diagonal-value upper-left"
+        aria-label={`${label} upper-left value`}
+        value={value.upperLeft}
+        onChange={(e) =>
+          updateUpperLeft(e.target.value)
+        }
+      />
+
+      {/* Corner-to-corner diagonal line */}
+
+      <svg
+        className="diagonal-line"
+        width="100%"
+        height="100%"
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <line
+          x1="100%"
+          y1="0%"
+          x2="0%"
+          y2="100%"
+          stroke="white"
+          strokeWidth="1"
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+
+      {/* Lower-right value */}
+
+      <input
+        type="text"
+        className="diagonal-value lower-right"
+        aria-label={`${label} lower-right value`}
+        value={value.lowerRight}
+        onChange={(e) =>
+          updateLowerRight(e.target.value)
+        }
+      />
+
+    </div>
+  );
 }
