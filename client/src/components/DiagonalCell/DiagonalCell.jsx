@@ -5,15 +5,25 @@ export default function DiagonalCell({
   onChange,
   type = "column",
   label = "Header",
+  isAdmin = false,
 }) {
+
+  // Update upper-left value
+
   const updateUpperLeft = (newValue) => {
+    if (!isAdmin) return;
+
     onChange({
       ...value,
       upperLeft: newValue,
     });
   };
 
+  // Update lower-right value
+
   const updateLowerRight = (newValue) => {
+    if (!isAdmin) return;
+
     onChange({
       ...value,
       lowerRight: newValue,
@@ -30,6 +40,7 @@ export default function DiagonalCell({
         className="diagonal-value upper-left"
         aria-label={`${label} upper-left value`}
         value={value.upperLeft}
+        readOnly={!isAdmin}
         onChange={(e) =>
           updateUpperLeft(e.target.value)
         }
@@ -63,6 +74,7 @@ export default function DiagonalCell({
         className="diagonal-value lower-right"
         aria-label={`${label} lower-right value`}
         value={value.lowerRight}
+        readOnly={!isAdmin}
         onChange={(e) =>
           updateLowerRight(e.target.value)
         }

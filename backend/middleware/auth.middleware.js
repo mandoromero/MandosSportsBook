@@ -5,22 +5,10 @@ import pool from "../config/db.js";
    PROTECT ROUTES
 ========================= */
 
-export const protect = async (
-  req,
-  res,
-  next
-) => {
+export const protect = async (req, res, next) => {
   try {
 
-    const authHeader =
-      req.headers.authorization;
-
-    console.log("AUTH HEADER RECEIVED:", authHeader);
-
-    console.log(
-      "AUTH HEADER RECEIVED:",
-       req.headers.authorization
-    );
+    const authHeader = req.headers.authorization;
 
     /* =========================
        CHECK HEADER
@@ -46,6 +34,7 @@ export const protect = async (
         message: "Not authorized",
       });
     }
+
     /* =========================
        VERIFY TOKEN
     ========================= */
@@ -54,8 +43,6 @@ export const protect = async (
       token,
       process.env.JWT_SECRET
     );
-
-    console.log("DECODED TOKEN:", decoded);
 
     /* =========================
        FIND USER
@@ -72,12 +59,17 @@ export const protect = async (
         username,
         email,
         phone,
-        dob
+        dob,
+        "isAdmin"
       FROM members
       WHERE id = $1
       `,
       [decoded.id]
     );
+
+    /* =========================
+       VERIFY USER EXISTS
+    ========================= */
 
     if (result.rows.length === 0) {
       return res.status(401).json({
@@ -91,28 +83,53 @@ export const protect = async (
 
     req.user = result.rows[0];
 
-    console.log("AUTH USER:", req.user);
-
     next();
 
   } catch (error) {
-    console.error("JWT ERROR:", error.name);
-    console.error("JWT MESSAGE:", error.message);
 
-    return res.status(401).json({
-      message: error.message,
+    console.error("AUTH ERROR:", error.name);
+
+    if (
+      error.name === "JsonWebTokenError" ||
+      error.name === "TokenExpiredError" ||
+      error.name === "NotBeforeError"
+    ) {
+      return res.status(401).json({
+        message: "Invalid or expired token",
+      });
+    }
+
+    return res.status(500).json({
+      message: "Server error",
     });
   }
+};
+
+/* =========================
+   ADMIN AUTHORIZATION
+========================= */
+
+export const requireAdmin = (req, res, next) => {
+
+  if (!req.user) {
+    return res.status(401).json({
+      message: "Not authorized",
+    });
+  }
+
+  if (req.user.isAdmin !== true) {
+    return res.status(403).json({
+      message: "Administrator access required",
+    });
+  }
+
+  next();
 };
 
 /* =========================
    PUBLIC ROUTE
 ========================= */
 
-export const publicRoute = (
-  req,
-  res,
-  next
-) => {
+export const publicRoute = (req, res, next) => {
   next();
 };

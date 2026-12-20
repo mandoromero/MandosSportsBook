@@ -9,6 +9,7 @@ import authRoutes from "./routes/auth.routes.js";
 import nflResultsRoutes from "./routes/pool.results.js";
 import nflScheduleRoutes from "./routes/nflSchedule.routes.js";
 import seasonResultsRoutes from "./routes/season.results.js";
+import superbowlRoutes from "./routes/superbowl.routes.js";
 
 dotenv.config();
 
@@ -58,6 +59,12 @@ app.use("/api/nfl/schedule", nflScheduleRoutes);
 ----------------------------------*/
 
 app.use("/api/nfl/season-results", seasonResultsRoutes);
+
+/*===================================
+    SUPER BOWL ROUTES
+===================================*/
+
+app.use("/api/superbowl", superbowlRoutes);
 
 /*----------------------------------
     SPORTS ROUTES

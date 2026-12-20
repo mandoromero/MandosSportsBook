@@ -9,7 +9,7 @@ const createHeader = () => ({
   lowerRight: "",
 });
 
-export default function SuperBowlTable() {
+export default function SuperBowlTable({ isAdmin = false }) {
 
   // Main horizontal header
 
@@ -41,9 +41,27 @@ export default function SuperBowlTable() {
     )
   );
 
+  // Update the main horizontal header
+
+  const updateMainColumnHeader = (value) => {
+    if (!isAdmin) return;
+
+    setMainColumnHeader(value);
+  };
+
+  // Update the main vertical header
+
+  const updateMainRowHeader = (value) => {
+    if (!isAdmin) return;
+
+    setMainRowHeader(value);
+  };
+
   // Update an individual column header
 
   const updateColumnHeader = (index, value) => {
+    if (!isAdmin) return;
+
     setColumnHeaders((prevHeaders) =>
       prevHeaders.map((header, i) =>
         i === index ? value : header
@@ -54,6 +72,8 @@ export default function SuperBowlTable() {
   // Update an individual row header
 
   const updateRowHeader = (index, value) => {
+    if (!isAdmin) return;
+
     setRowHeaders((prevHeaders) =>
       prevHeaders.map((header, i) =>
         i === index ? value : header
@@ -68,6 +88,8 @@ export default function SuperBowlTable() {
     columnIndex,
     value
   ) => {
+    if (!isAdmin) return;
+
     setCells((prevCells) =>
       prevCells.map((row, r) =>
         row.map((cell, c) =>
@@ -120,7 +142,7 @@ export default function SuperBowlTable() {
                 value={mainColumnHeader}
                 readOnly={!isAdmin}
                 onChange={(e) =>
-                  setMainColumnHeader(e.target.value)
+                  updateMainColumnHeader(e.target.value)
                 }
               />
             </th>
@@ -146,6 +168,7 @@ export default function SuperBowlTable() {
                   type="column"
                   label={`Column ${index + 1}`}
                   value={header}
+                  isAdmin={isAdmin}
                   onChange={(value) =>
                     updateColumnHeader(index, value)
                   }
@@ -176,8 +199,9 @@ export default function SuperBowlTable() {
                       type="text"
                       aria-label="Main row header"
                       value={mainRowHeader}
+                      readOnly={!isAdmin}
                       onChange={(e) =>
-                        setMainRowHeader(e.target.value)
+                        updateMainRowHeader(e.target.value)
                       }
                     />
                   </div>
@@ -194,6 +218,7 @@ export default function SuperBowlTable() {
                   type="row"
                   label={`Row ${rowIndex + 1}`}
                   value={header}
+                  isAdmin={isAdmin}
                   onChange={(value) =>
                     updateRowHeader(rowIndex, value)
                   }
