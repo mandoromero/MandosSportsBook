@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import axios from "axios";
 import DiagonalCell from "../DiagonalCell/DiagonalCell";
 import "../SuperBowlTable/SuperBowlTable.css";
 
@@ -9,17 +10,26 @@ const createHeader = () => ({
   lowerRight: "",
 });
 
-export default function SuperBowlTable({ isAdmin = false }) {
+export default function SuperBowlTable({
+  season = 2026,
+  token,
+  isAdmin = false,
+}) {
+
+  // API URL
+
+  const apiUrl =
+    `http://localhost:5001/api/superbowl/${season}`;
 
   // Main horizontal header
 
   const [mainColumnHeader, setMainColumnHeader] =
-    useState("Main Column Header");
+    useState("AFC Champion");
 
   // Main vertical header
 
   const [mainRowHeader, setMainRowHeader] =
-    useState("Main Row Header");
+    useState("NFC Champion");
 
   // Five individual column headers
 
@@ -41,44 +51,127 @@ export default function SuperBowlTable({ isAdmin = false }) {
     )
   );
 
-  // Update the main horizontal header
+  // API status
 
-  const updateMainColumnHeader = (value) => {
-    if (!isAdmin) return;
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [loaded, setLoaded] = useState(false);
 
-    setMainColumnHeader(value);
-  };
+  // Determine whether editing is allowed
 
-  // Update the main vertical header
+  const canEdit =
+    isAdmin && loaded && !loading && !saving;
 
-  const updateMainRowHeader = (value) => {
-    if (!isAdmin) return;
+  // Retrieve saved Super Bowl table
 
-    setMainRowHeader(value);
-  };
+  useEffect(() => {
+
+    const controller = new AbortController();
+
+    setLoaded(false);
+    setError("");
+    setLoading(true);
+
+    if (!token) {
+      setError("Please log in to view the Super Bowl table.");
+      setLoading(false);
+      return;
+    }
+
+    const fetchTable = async () => {
+
+      try {
+
+        const response = await axios.get(apiUrl, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+          signal: controller.signal,
+        });
+
+        const table = response.data.table;
+
+        // Populate the main team headers
+
+        setMainColumnHeader(
+          table.afc_team || "AFC Champion"
+        );
+
+        setMainRowHeader(
+          table.nfc_team || "NFC Champion"
+        );
+
+        // Populate the individual headers
+
+        setColumnHeaders(table.column_headers);
+        setRowHeaders(table.row_headers);
+
+        // Populate all 25 data cells
+
+        setCells(table.cells);
+
+        setLoaded(true);
+
+      } catch (err) {
+
+        if (controller.signal.aborted) return;
+
+        console.error(
+          "SUPER BOWL GET ERROR:",
+          err.response?.status
+        );
+
+        const message =
+          err.response?.data?.message ||
+          "Unable to retrieve the Super Bowl table.";
+
+        setError(message);
+
+        window.alert(message);
+
+      } finally {
+
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+  
+      }
+
+    };
+
+    fetchTable();
+
+    return () => controller.abort();
+
+  }, [apiUrl, token]);
 
   // Update an individual column header
 
   const updateColumnHeader = (index, value) => {
-    if (!isAdmin) return;
+
+    if (!canEdit) return;
 
     setColumnHeaders((prevHeaders) =>
       prevHeaders.map((header, i) =>
         i === index ? value : header
       )
     );
+
   };
 
   // Update an individual row header
 
   const updateRowHeader = (index, value) => {
-    if (!isAdmin) return;
+
+    if (!canEdit) return;
 
     setRowHeaders((prevHeaders) =>
       prevHeaders.map((header, i) =>
         i === index ? value : header
       )
     );
+
   };
 
   // Update an individual data cell
@@ -88,7 +181,8 @@ export default function SuperBowlTable({ isAdmin = false }) {
     columnIndex,
     value
   ) => {
-    if (!isAdmin) return;
+
+    if (!canEdit) return;
 
     setCells((prevCells) =>
       prevCells.map((row, r) =>
@@ -99,16 +193,101 @@ export default function SuperBowlTable({ isAdmin = false }) {
         )
       )
     );
+
   };
+
+  // Save the Super Bowl table to PostgreSQL
+
+  // Save the Super Bowl table to PostgreSQL
+
+  const handleSaveTable = async () => {
+
+    if (!canEdit || !token) return;
+
+    setSaving(true);
+    setError("");
+
+    try {
+
+      const response = await axios.put(
+        apiUrl,
+        {
+          columnHeaders,
+          rowHeaders,
+          cells,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+        }
+      );
+
+      const table = response.data.table;
+
+      // Synchronize state with saved database values
+
+      setColumnHeaders(table.column_headers);
+      setRowHeaders(table.row_headers);
+      setCells(table.cells);
+
+      // Display success alert
+
+      window.alert("Super Bowl table saved successfully.");
+
+    } catch (err) {
+
+      console.error(
+        "SUPER BOWL SAVE ERROR:",
+        err.response?.status
+      );
+
+      // Display error alert
+
+      window.alert(
+        err.response?.data?.message ||
+        "Unable to save the Super Bowl table."
+      );
+
+    } finally {
+
+      setSaving(false);
+
+    }
+
+  };
+
+  // Loading message
+
+  if (loading) {
+    return (
+      <div className="super-bowl-table-container">
+        <p>Loading Super Bowl table...</p>
+      </div>
+    );
+  }
+
+  // Prevent displaying an empty table if loading failed
+
+  if (!loaded) {
+    return (
+      <div className="super-bowl-table-container">
+        <p className="super-bowl-error" role="alert">
+          {error}
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="super-bowl-table-container">
-
       <table className="super-bowl-table">
 
         {/* Define column widths */}
 
         <colgroup>
+
           <col className="main-row-column" />
           <col className="row-header-column" />
 
@@ -118,6 +297,7 @@ export default function SuperBowlTable({ isAdmin = false }) {
               className="data-column"
             />
           ))}
+
         </colgroup>
 
         <thead>
@@ -140,10 +320,7 @@ export default function SuperBowlTable({ isAdmin = false }) {
                 type="text"
                 aria-label="Main column header"
                 value={mainColumnHeader}
-                readOnly={!isAdmin}
-                onChange={(e) =>
-                  updateMainColumnHeader(e.target.value)
-                }
+                readOnly
               />
             </th>
 
@@ -159,21 +336,25 @@ export default function SuperBowlTable({ isAdmin = false }) {
             />
 
             {columnHeaders.map((header, index) => (
+
               <th
                 key={index}
                 scope="col"
                 className="column-header"
               >
+
                 <DiagonalCell
                   type="column"
                   label={`Column ${index + 1}`}
                   value={header}
-                  isAdmin={isAdmin}
+                  isAdmin={canEdit}
                   onChange={(value) =>
                     updateColumnHeader(index, value)
                   }
                 />
+
               </th>
+
             ))}
 
           </tr>
@@ -189,23 +370,26 @@ export default function SuperBowlTable({ isAdmin = false }) {
               {/* Main vertical header */}
 
               {rowIndex === 0 && (
+
                 <th
                   rowSpan={5}
                   scope="rowgroup"
                   className="main-row-header"
                 >
+
                   <div className="vertical-header-content">
+
                     <input
                       type="text"
                       aria-label="Main row header"
                       value={mainRowHeader}
-                      readOnly={!isAdmin}
-                      onChange={(e) =>
-                        updateMainRowHeader(e.target.value)
-                      }
+                      readOnly
                     />
+
                   </div>
+
                 </th>
+
               )}
 
               {/* Individual diagonal row header */}
@@ -214,15 +398,17 @@ export default function SuperBowlTable({ isAdmin = false }) {
                 scope="row"
                 className="row-header"
               >
+
                 <DiagonalCell
                   type="row"
                   label={`Row ${rowIndex + 1}`}
                   value={header}
-                  isAdmin={isAdmin}
+                  isAdmin={canEdit}
                   onChange={(value) =>
                     updateRowHeader(rowIndex, value)
                   }
                 />
+
               </th>
 
               {/* Five undivided data cells per row */}
@@ -234,11 +420,12 @@ export default function SuperBowlTable({ isAdmin = false }) {
                     key={columnIndex}
                     className="data-cell"
                   >
+
                     <input
                       type="text"
                       aria-label={`Row ${rowIndex + 1}, Column ${columnIndex + 1}`}
                       value={cell}
-                      readOnly={!isAdmin}
+                      readOnly={!canEdit}
                       onChange={(e) =>
                         updateCell(
                           rowIndex,
@@ -247,6 +434,7 @@ export default function SuperBowlTable({ isAdmin = false }) {
                         )
                       }
                     />
+
                   </td>
 
                 )
@@ -259,7 +447,23 @@ export default function SuperBowlTable({ isAdmin = false }) {
         </tbody>
 
       </table>
+      
+      {/* Administrator controls */}
 
+      {isAdmin && (
+        <div className="super-bowl-admin-controls">
+
+          <button
+            type="button"
+            className="super-bowl-save-button"
+            onClick={handleSaveTable}
+            disabled={!canEdit}
+          >
+            {saving ? "Saving..." : "Save Table"}
+          </button>
+
+        </div>
+      )}
     </div>
   );
 }

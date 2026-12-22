@@ -1,6 +1,8 @@
 /* Table container */
 
 .super-bowl-table-container {
+  display: flex;
+  flex-direction: row;
   --cell-size: 200px;
   --column-header-height: 100px;
   --row-header-width: 115px;
@@ -175,4 +177,38 @@
 .super-bowl-table .empty-cell {
   border: none;
   background-color: transparent;
+}
+
+.super-bowl-admin-controls {
+  display: flex;
+  flex-direction: column;
+}
+
+.super-bowl-save-button {
+  margin-right: 30px;
+  padding: 10px 15px;
+}
+
+.super-bowl-sucess {
+  color: #198754
+}
+
+/* Success message */
+
+.super-bowl-success {
+    color: #198754;
+    text-align: center;
+    font-size: 16px;
+    font-weight: bold;
+    margin-bottom: 15px;
+}
+
+/* Error message */
+
+.super-bowl-error {
+    color: #dc3545;
+    text-align: center;
+    font-size: 16px;
+    font-weight: bold;
+    margin-bottom: 15px;
 }

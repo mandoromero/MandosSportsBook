@@ -80,9 +80,9 @@ export default function App() {
         <Route 
           path="/super-bowl-pool"
           element={
-            <protectedRoute>
+            <ProtectedRoute>
               <SuperBowlPool />
-            </protectedRoute>
+            </ProtectedRoute>
           }
         />
       </Routes>
