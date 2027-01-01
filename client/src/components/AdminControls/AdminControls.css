@@ -13,6 +13,7 @@
 .random-nfc-numbers,
 .random-afc-numbers,
 .clear-table {
+    display:flex;
     flex-direction: column;
     align-items: center;
 }
