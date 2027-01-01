@@ -130,6 +130,8 @@ export default function Profile() {
 
   return (
     <div id="profile">
+      
+
       {token && (
         <Link to="/nfl-games" className="nfl-games-link">
           NFL Games

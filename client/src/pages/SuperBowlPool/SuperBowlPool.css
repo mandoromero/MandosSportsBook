@@ -3,4 +3,25 @@
     display: flex;
     flex-direction: column;
     align-items: center;
+    display: flex;
+    flex-direction: column;;
+}
+
+.super-bowl-pool-body {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    align-items: flex-start;
+    gap: 30px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    padding-bottom: 20px;
+    box-sizing: border-box;
+}
+
+.superp-bowl-pool-body > * {
+    flex-shrink: 0;
 }

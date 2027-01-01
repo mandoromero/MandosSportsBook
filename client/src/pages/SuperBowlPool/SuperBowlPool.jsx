@@ -20,6 +20,15 @@ const createEmptyCells = () =>
         Array(5).fill("")
     );
 
+// Check whether header numbers have been saved
+
+const hasSavedHeaders = (columnHeaders, rowHeaders) =>
+    [...columnHeaders, ...rowHeaders].some(
+        (header) =>
+            header.upperLeft !== "" ||
+            header.lowerRight !== ""
+    );
+
 // Randomly generate numbers 0-9 without duplicates
 
 const generateRandomHeaders = () => {
@@ -53,21 +62,22 @@ const generateRandomHeaders = () => {
 
 export default function SuperBowlPool() {
 
+    // Super Bowl season
+
     const season = 2026;
+
+    // Global authentication state
 
     const { store } = useGlobalReducer();
 
     const user = store.user;
-    const token = store.token;
+
+    const token =
+        store.token || localStorage.getItem("token");
+
     const isAdmin = user?.isAdmin === true;
 
-    console.log("SUPER BOWL AUTH CHECK:", {
-    hasUser: Boolean(user),
-    hasToken: Boolean(token),
-    isAdmin: isAdmin,
-    isAuthenticated: store.isAuthenticated,
-    hasStoredToken: Boolean(localStorage.getItem("token")),
-});
+    // API URL
 
     const apiUrl =
         `http://localhost:5001/api/superbowl/${season}`;
@@ -100,13 +110,16 @@ export default function SuperBowlPool() {
     // API status
 
     const [loading, setLoading] = useState(true);
+
     const [saving, setSaving] = useState(false);
+
     const [loaded, setLoaded] = useState(false);
+
     const [error, setError] = useState("");
 
-    // Clear confirmation
+    // Lock NFC and AFC random number buttons
 
-    const [showClearConfirmation, setShowClearConfirmation] =
+    const [headersLocked, setHeadersLocked] =
         useState(false);
 
     // Administrator editing permissions
@@ -115,8 +128,7 @@ export default function SuperBowlPool() {
         isAdmin &&
         loaded &&
         !loading &&
-        !saving &&
-        !showClearConfirmation;
+        !saving;
 
     // Retrieve the saved Super Bowl table
 
@@ -127,11 +139,16 @@ export default function SuperBowlPool() {
         setLoading(true);
         setLoaded(false);
         setError("");
-        setShowClearConfirmation(false);
+        setHeadersLocked(false);
+
+        // Verify authentication token
 
         if (!token) {
 
-            setError("Please log in to view the Super Bowl table.");
+            setError(
+                "Please log in to view the Super Bowl table."
+            );
+
             setLoading(false);
 
             return;
@@ -149,6 +166,8 @@ export default function SuperBowlPool() {
                     signal: controller.signal,
                 });
 
+                if (controller.signal.aborted) return;
+
                 const table = response.data.table;
 
                 // Populate the main team headers
@@ -164,11 +183,22 @@ export default function SuperBowlPool() {
                 // Populate the diagonal headers
 
                 setColumnHeaders(table.column_headers);
+
                 setRowHeaders(table.row_headers);
 
                 // Populate the 25 data cells
 
                 setCells(table.cells);
+
+                // Lock random number buttons if saved
+                // header numbers already exist
+
+                setHeadersLocked(
+                    hasSavedHeaders(
+                        table.column_headers,
+                        table.row_headers
+                    )
+                );
 
                 setLoaded(true);
 
@@ -192,7 +222,9 @@ export default function SuperBowlPool() {
             } finally {
 
                 if (!controller.signal.aborted) {
+
                     setLoading(false);
+
                 }
 
             }
@@ -209,7 +241,7 @@ export default function SuperBowlPool() {
 
     const handleGenerateAFC = () => {
 
-        if (!canEdit) return;
+        if (!canEdit || headersLocked) return;
 
         setColumnHeaders(generateRandomHeaders());
 
@@ -219,7 +251,7 @@ export default function SuperBowlPool() {
 
     const handleGenerateNFC = () => {
 
-        if (!canEdit) return;
+        if (!canEdit || headersLocked) return;
 
         setRowHeaders(generateRandomHeaders());
 
@@ -247,41 +279,28 @@ export default function SuperBowlPool() {
 
     };
 
-    // Open clear confirmation pop-up
+    // Clear the entire Super Bowl table
+    // Called after confirmation in AdminControls.jsx
 
     const handleClearTable = () => {
 
         if (!canEdit) return;
 
-        setShowClearConfirmation(true);
-
-    };
-
-    // Confirm clearing the entire table
-
-    const confirmClearTable = () => {
-
-        if (
-            !isAdmin ||
-            !loaded ||
-            loading ||
-            saving ||
-            !showClearConfirmation
-        ) return;
+        // Clear all five diagonal column headers
 
         setColumnHeaders(createEmptyHeaders());
+
+        // Clear all five diagonal row headers
+
         setRowHeaders(createEmptyHeaders());
+
+        // Clear all 25 data cells
+
         setCells(createEmptyCells());
 
-        setShowClearConfirmation(false);
+        // Unlock NFC and AFC random number buttons
 
-    };
-
-    // Cancel clearing the table
-
-    const cancelClearTable = () => {
-
-        setShowClearConfirmation(false);
+        setHeadersLocked(false);
 
     };
 
@@ -315,8 +334,22 @@ export default function SuperBowlPool() {
             // Synchronize state with saved database values
 
             setColumnHeaders(table.column_headers);
+
             setRowHeaders(table.row_headers);
+
             setCells(table.cells);
+
+            // Lock NFC and AFC random number buttons
+            // after successfully saving header numbers
+
+            setHeadersLocked(
+                hasSavedHeaders(
+                    table.column_headers,
+                    table.row_headers
+                )
+            );
+
+            // Display success alert
 
             window.alert(
                 "Super Bowl table saved successfully."
@@ -328,6 +361,8 @@ export default function SuperBowlPool() {
                 "SUPER BOWL SAVE ERROR:",
                 err.response?.status
             );
+
+            // Display error alert
 
             window.alert(
                 err.response?.data?.message ||
@@ -347,10 +382,15 @@ export default function SuperBowlPool() {
     if (loading) {
 
         return (
+
             <div className="super-bowl-pool-container">
+
                 <h2>{season} Super Bowl</h2>
+
                 <p>Loading Super Bowl table...</p>
+
             </div>
+
         );
 
     }
@@ -360,13 +400,17 @@ export default function SuperBowlPool() {
     if (!loaded) {
 
         return (
+
             <div className="super-bowl-pool-container">
+
                 <h2>{season} Super Bowl</h2>
 
                 <p className="super-bowl-error" role="alert">
                     {error}
                 </p>
+
             </div>
+
         );
 
     }
@@ -377,85 +421,35 @@ export default function SuperBowlPool() {
 
             <h2>{season} Super Bowl</h2>
 
-            {/* Super Bowl Table */}
+            <div className="super-bowl-pool-body">
+                {/* Super Bowl Table */}
 
-            <SuperBowlTable
-                mainColumnHeader={mainColumnHeader}
-                mainRowHeader={mainRowHeader}
-                columnHeaders={columnHeaders}
-                rowHeaders={rowHeaders}
-                cells={cells}
-                canEdit={canEdit}
-                updateCell={updateCell}
-            />
-
-            {/* Administrator Controls */}
-
-            {isAdmin && (
-
-                <AdminControls
-                    isAdmin={isAdmin}
+                <SuperBowlTable
+                    mainColumnHeader={mainColumnHeader}
+                    mainRowHeader={mainRowHeader}
+                    columnHeaders={columnHeaders}
+                    rowHeaders={rowHeaders}
+                    cells={cells}
                     canEdit={canEdit}
-                    saving={saving}
-                    onSave={handleSaveTable}
-                    onGenerateNFC={handleGenerateNFC}
-                    onGenerateAFC={handleGenerateAFC}
-                    onClear={handleClearTable}
+                    updateCell={updateCell}
                 />
 
-            )}
+                {/* Administrator Controls */}
 
-            {/* Clear Table Confirmation */}
+                {isAdmin && (
+                    <AdminControls
+                        isAdmin={isAdmin}
+                        canEdit={canEdit}
+                        saving={saving}
+                        headersLocked={headersLocked}
+                        onSave={handleSaveTable}
+                        onGenerateNFC={handleGenerateNFC}
+                        onGenerateAFC={handleGenerateAFC}
+                        onClear={handleClearTable}
+                    />
 
-            {isAdmin && showClearConfirmation && (
-
-                <div className="super-bowl-modal-overlay">
-
-                    <div
-                        className="super-bowl-confirmation-modal"
-                        role="alertdialog"
-                        aria-modal="true"
-                        aria-labelledby="clear-table-title"
-                        aria-describedby="clear-table-message"
-                    >
-
-                        <h3 id="clear-table-title">
-                            Clear Super Bowl Table
-                        </h3>
-
-                        <p id="clear-table-message">
-                            You are about to erase the entire
-                            Super Bowl table. Are you sure you
-                            want to continue?
-                        </p>
-
-                        <div className="super-bowl-confirmation-buttons">
-
-                            <button
-                                type="button"
-                                className="super-bowl-confirm-yes"
-                                onClick={confirmClearTable}
-                            >
-                                Yes
-                            </button>
-
-                            <button
-                                type="button"
-                                className="super-bowl-confirm-no"
-                                onClick={cancelClearTable}
-                                autoFocus
-                            >
-                                No
-                            </button>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-            )}
-
+                )}
+            </div>
         </div>
 
     );

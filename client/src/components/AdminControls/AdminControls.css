@@ -1,0 +1,24 @@
+.admin-controlers {
+    padding-top: 50px;
+    display: flex;
+    flex-direction: column;
+    width: 33%;
+    height: 500px;
+    align-items: center;
+    margin: 20px 0 20px 0;
+}
+
+.save-table,
+.randomly-insert,
+.random-nfc-numbers,
+.random-afc-numbers,
+.clear-table {
+    flex-direction: column;
+    align-items: center;
+}
+
+.admin-btn {
+    padding: 10px 15px;
+    font-size: 1rem;
+    border-radius: 10px;
+}
